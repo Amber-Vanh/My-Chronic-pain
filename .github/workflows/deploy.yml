@@ -1,0 +1,46 @@
+name: Publish the site
+
+on:
+  push:
+    branches: [main]
+  # Picks up changes in Notion. Every 5 minutes is the fastest GitHub allows, and it often starts later.
+  schedule:
+    - cron: '2-59/5 * * * *'
+  # The "Run workflow" button.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_BLOG_DB: https://app.notion.com/p/4223c7bae5828196a957c0d1f52edf61
+          NOTION_PLANNING_DB: https://app.notion.com/p/4223c7bae5828182ac4dde01d668b472
+          NOTION_TIME_DB: https://app.notion.com/p/4283c7bae5828188b30bfd0cc06de0c9
+          NOTION_HOME_PAGE: https://app.notion.com/p/4223c7bae5828081b7bec227fd929e5e
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+      - id: deploy
+        uses: actions/deploy-pages@v4

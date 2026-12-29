@@ -1,12 +1,11 @@
 ---
+import { url } from '../../lib/url';
 import Cover from '../../components/Cover.astro';
 import Layout from '../../layouts/Layout.astro';
-import { formatDate, getPost } from '../../lib/data';
-const found = await getPost(Astro.params.slug ?? '');
-if (!found) return Astro.rewrite('/404');
-if ('moved' in found) return Astro.redirect(`/blog/${found.moved}/`, 301);
-const { post, newer, older, html, aiLog, headings, minutes } = found;
-const filter = (key: string, value: string) => `/blog/?${new URLSearchParams({ [key]: value })}`;
+import { formatDate, getPost, getPosts } from '../../lib/data';
+export const getStaticPaths = async () => (await getPosts()).map((p) => ({ params: { slug: p.id } }));
+const { post, newer, older, html, aiLog, headings, minutes } = await getPost(Astro.params.slug!);
+const filter = (key: string, value: string) => url(`/blog/?${new URLSearchParams({ [key]: value })}`);
 ---
 <Layout title={post.title} description={post.summary}>
 	<article>
@@ -40,8 +39,8 @@ const filter = (key: string, value: string) => `/blog/?${new URLSearchParams({ [
 		</div>
 	</article>
 	<nav class="wrap pager" aria-label="More posts">
-		{older && <a href={`/blog/${older.id}/`}><div><Cover post={older} /></div><span>Previous post</span>{older.title}</a>}
-		{newer && <a class="next" href={`/blog/${newer.id}/`}><div><Cover post={newer} /></div><span>Next post</span>{newer.title}</a>}
+		{older && <a href={url(`/blog/${older.id}/`)}><div><Cover post={older} /></div><span>Previous post</span>{older.title}</a>}
+		{newer && <a class="next" href={url(`/blog/${newer.id}/`)}><div><Cover post={newer} /></div><span>Next post</span>{newer.title}</a>}
 	</nav>
 </Layout>
 <style>

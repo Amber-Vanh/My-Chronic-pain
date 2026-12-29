@@ -1,4 +1,5 @@
 ---
+import { url } from '../../lib/url';
 import PostCard from '../../components/PostCard.astro';
 import { PHASES, PILLARS } from '../../consts';
 import Layout from '../../layouts/Layout.astro';
@@ -20,7 +21,7 @@ const filters = [
 const values = (p: (typeof posts)[number]) => JSON.stringify({ type: [p.pillar], phase: [p.phase], tag: p.tags, month: [month(p.date)] });
 ---
 <Layout title="Blog" description="Preparation, process, milestones and my own pain diary.">
-	<header class="wrap page-head"><img src="/images/art/gap.webp" width="1200" height="825" alt="" />
+	<header class="wrap page-head"><img src={url('/images/art/gap.webp')} width="1200" height="825" alt="" />
 		<h1>Blog</h1>
 		<p>Everything I prepare, find out and feel along the way. Every Friday in January I post an update.</p>
 	</header>

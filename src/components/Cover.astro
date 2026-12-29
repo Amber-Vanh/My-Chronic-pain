@@ -1,4 +1,5 @@
 ---
+import { url } from '../lib/url';
 // The picture of a post: its own cover from Notion, or else the picture that fits its title or type.
 import type { Post } from '../lib/types';
 interface Props { post: Post; eager?: boolean }
@@ -25,5 +26,5 @@ const options = byType[post.pillar] ?? byType.Process;
 const n = parseInt(post.id.slice(-6), 16) || 0;
 const art = byTitle.find(([words]) => words.test(post.title))?.[1] ?? options[n % options.length];
 ---
-<img src={post.cover ?? `/images/art/${art}.webp`} alt="" loading={eager ? 'eager' : 'lazy'} />
+<img src={url(post.cover ?? `/images/art/${art}.webp`)} alt="" loading={eager ? 'eager' : 'lazy'} />
 <style>img { width: 100%; height: 100%; object-fit: cover; }</style>

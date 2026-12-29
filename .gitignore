@@ -25,3 +25,6 @@ pnpm-debug.log*
 
 # Vercel build output and local settings
 .vercel/
+
+# copies of photos from Notion, made during the build
+public/notion/

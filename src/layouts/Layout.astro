@@ -1,4 +1,5 @@
 ---
+import { url } from '../lib/url';
 import '@fontsource-variable/host-grotesk/wght.css';
 import '@fontsource-variable/host-grotesk/wght-italic.css';
 import '../styles/global.css';
@@ -30,25 +31,25 @@ const path = Astro.url.pathname.replace(/\/?$/, '/');
 		<meta property="og:title" content={title ?? SITE.title} />
 		<meta property="og:description" content={description} />
 		<meta name="theme-color" content="#0e1f2f" />
-		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-		<link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
+		<link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
+		<link rel="alternate" type="application/rss+xml" title={SITE.title} href={url('/rss.xml')} />
 	</head>
 	<body>
 		<a class="skip" href="#main">Skip to content</a>
 		<header class="wrap top">
-			<a class="brand" href="/" aria-label={`${SITE.title}, home`}>{SITE.title}</a>
+			<a class="brand" href={url('/')} aria-label={`${SITE.title}, home`}>{SITE.title}</a>
 			<nav aria-label="Main">
-				{links.map(([href, label]) => <a href={href} aria-current={path.startsWith(href) ? 'page' : undefined}>{label}</a>)}
+				{links.map(([href, label]) => <a href={url(href)} aria-current={path.startsWith(url(href)) ? 'page' : undefined}>{label}</a>)}
 			</nav>
 		</header>
 		<main id="main"><slot /></main>
 		<footer>
-			<img src="/images/art/lily.webp" width="1200" height="825" alt="" loading="lazy" />
+			<img src={url('/images/art/lily.webp')} width="1200" height="825" alt="" loading="lazy" />
 			<div class="wrap">
 				<p class="line">Because your pain is more than a number.</p>
 				<nav aria-label="Footer">
-					{links.map(([href, label]) => <a href={href}>{label}</a>)}
-					<a href="/rss.xml">RSS</a>
+					{links.map(([href, label]) => <a href={url(href)}>{label}</a>)}
+					<a href={url('/rss.xml')}>RSS</a>
 				</nav>
 				<p class="small">Passion project by {SITE.author}, Devine, Howest. This blog is about my own experience and research. It isn’t medical advice.</p>
 			</div>

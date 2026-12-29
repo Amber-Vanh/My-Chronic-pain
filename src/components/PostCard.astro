@@ -1,4 +1,5 @@
 ---
+import { url } from '../lib/url';
 import { formatDate } from '../lib/data';
 import type { Post } from '../lib/types';
 import Cover from './Cover.astro';
@@ -8,7 +9,7 @@ const { post, level: H = 'h3', big } = Astro.props;
 <article class:list={['card', { big }]}>
 	<div class="art"><Cover {post} /></div>
 	<p class="meta"><span>{post.pillar}</span><time datetime={post.date.toISOString()}>{formatDate(post.date, { day: 'numeric', month: 'long' })}</time></p>
-	<H class="title"><a href={`/blog/${post.id}/`}>{post.title}</a></H>
+	<H class="title"><a href={url(`/blog/${post.id}/`)}>{post.title}</a></H>
 	<p class="sum">{post.summary}</p>
 	{post.tags.length > 0 && <p class="tags">{post.tags.join(', ')}</p>}
 </article>

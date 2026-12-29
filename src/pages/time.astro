@@ -1,4 +1,5 @@
 ---
+import { url } from '../lib/url';
 import Layout from '../layouts/Layout.astro';
 import { formatDate, getSessions } from '../lib/data';
 const sessions = await getSessions();
@@ -8,7 +9,7 @@ const h = (n: number) => `${Number(n.toFixed(2))} h`;
 ---
 <Layout title="Hours" description="The hours I worked on my passion project.">
 	<div class="wrap page">
-		<header class="page-head"><img src="/images/art/night.webp" width="1200" height="825" alt="" /><h1>Hours</h1><p>{sessions.length ? `${h(total)} in ${sessions.length} ${sessions.length === 1 ? 'session' : 'sessions'} so far.` : 'No hours logged yet. They show up here as soon as I log my first session.'}</p></header>
+		<header class="page-head"><img src={url('/images/art/night.webp')} width="1200" height="825" alt="" /><h1>Hours</h1><p>{sessions.length ? `${h(total)} in ${sessions.length} ${sessions.length === 1 ? 'session' : 'sessions'} so far.` : 'No hours logged yet. They show up here as soon as I log my first session.'}</p></header>
 		{sessions.length > 0 && (
 			<Fragment>
 				<dl class="bars">{byActivity.map(([a, n]) => <div><dt>{a}</dt><dd><i style={`width:${(n / byActivity[0][1]) * 100}%`} /><span>{h(n)}</span></dd></div>)}</dl>

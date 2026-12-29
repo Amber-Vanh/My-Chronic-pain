@@ -1,6 +1,14 @@
 ---
+import { url } from '../lib/url';
 import Layout from '../layouts/Layout.astro';
+import { getPosts } from '../lib/data';
+// A renamed post gets a new link. Old links are recognised by the six characters at the end.
+const links = Object.fromEntries((await getPosts()).map((p) => [p.id.slice(-6), url(`/blog/${p.id}/`)]));
 ---
 <Layout title="Page not found">
-	<header class="wrap page-head"><h1>This page isn’t here</h1><p>The link may be old, or the post isn’t published yet.</p><p><a class="btn" href="/blog/">Go to the blog</a></p></header>
+	<header class="wrap page-head"><h1>This page isn’t here</h1><p>The link may be old, or the post isn’t published yet.</p><p><a class="btn" href={url('/blog/')}>Go to the blog</a></p></header>
 </Layout>
+<script is:inline define:vars={{ links }}>
+	const id = /\/blog\/[^/]*-([0-9a-f]{6})\/?$/.exec(location.pathname);
+	if (id && links[id[1]]) location.replace(links[id[1]]);
+</script>

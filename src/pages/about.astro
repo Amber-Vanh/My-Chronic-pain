@@ -1,4 +1,5 @@
 ---
+import { url } from '../lib/url';
 import { ABOUT } from '../consts';
 import Layout from '../layouts/Layout.astro';
 import { getPosts } from '../lib/data';
@@ -11,19 +12,19 @@ const art = ['lily', 'layers', 'listen', 'orbs'];
 			<h1>Who is Amber</h1>
 			<p>{ABOUT.who}</p>
 		</div>
-		<img src="/images/amber.webp" width="450" height="450" alt="Amber taking a mirror photo in front of a bookcase" />
+		<img src={url('/images/amber.webp')} width="450" height="450" alt="Amber taking a mirror photo in front of a bookcase" />
 	</section>
 	<section class="wrap section">
 		<h2 class="iki">{ABOUT.ikigai}</h2>
 		<p class="note">That’s my ikigai, and it’s made of four parts:</p>
 		<ul class="parts">
-			{ABOUT.parts.map((p, i) => <li><img src={`/images/art/${art[i]}.webp`} width="1200" height="825" alt="" loading="lazy" /><h3>{p.label}</h3><p>{p.text}</p></li>)}
+			{ABOUT.parts.map((p, i) => <li><img src={url(`/images/art/${art[i]}.webp`)} width="1200" height="825" alt="" loading="lazy" /><h3>{p.label}</h3><p>{p.text}</p></li>)}
 		</ul>
 	</section>
 	<div class="paper">
 		<section class="wrap section project">
 			<h2>My passion project</h2>
-			<div><p>{ABOUT.project}</p>{strategist && <p><a href={`/blog/${strategist.id}/`}>What an experience strategist does</a></p>}</div>
+			<div><p>{ABOUT.project}</p>{strategist && <p><a href={url(`/blog/${strategist.id}/`)}>What an experience strategist does</a></p>}</div>
 		</section>
 	</div>
 </Layout>

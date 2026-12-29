@@ -1,26 +1,15 @@
 // @ts-check
-import vercel from '@astrojs/vercel';
-import { cacheVercel } from '@astrojs/vercel/cache';
+import { cp } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, envField } from 'astro/config';
 
 const secret = () => envField.string({ context: 'server', access: 'secret', optional: true });
 
 export default defineConfig({
-	// Replace with the real URL once the site is online.
-	site: 'https://example.com',
-	// Pages are rendered when someone visits, so changes in Notion show up without a rebuild.
-	output: 'server',
-	adapter: vercel(),
-
-	// Vercel keeps each page for up to a minute and refreshes it in the background.
-	// The Notion webhook (src/pages/api/notion-webhook.ts) clears it as soon as something changes.
-	cache: { provider: cacheVercel() },
-	routeRules: {
-		'/': { maxAge: 60, swr: 600, tags: ['notion'] },
-		'/[...path]': { maxAge: 60, swr: 600, tags: ['notion'] },
-		// Notion's own file links are valid for an hour.
-		'/notion/file/[...path]': { maxAge: 1800 },
-	},
+	// The address on GitHub Pages: site + base. With an own domain, change `site` and remove `base`.
+	site: 'https://amber-vanh.github.io',
+	base: '/My-Chronic-pain',
 
 	env: {
 		schema: {
@@ -29,7 +18,18 @@ export default defineConfig({
 			NOTION_PLANNING_DB: secret(),
 			NOTION_TIME_DB: secret(),
 			NOTION_HOME_PAGE: secret(),
-			NOTION_WEBHOOK_SECRET: secret(),
 		},
 	},
+
+	integrations: [
+		{
+			// Photos from Notion are saved in public/notion while the pages are made, after public was copied.
+			name: 'notion-files',
+			hooks: {
+				'astro:build:done': async ({ dir }) => {
+					if (existsSync('public/notion')) await cp('public/notion', fileURLToPath(new URL('notion/', dir)), { recursive: true });
+				},
+			},
+		},
+	],
 });

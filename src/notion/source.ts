@@ -5,6 +5,7 @@ import type { BlockObjectResponse } from '@notionhq/client';
 import { cached } from './cache';
 import { blocksToHtml, children, fileRoute, normalize, plain, postLinks, properties, queryDatabase, slugify } from './client';
 import { PROPERTIES } from './config';
+import { keepFiles } from './files';
 
 const compact = (id: string) => id.replace(/-/g, '');
 /** The end of a Notion id. (The start is the same for pages made around the same time.) */
@@ -26,6 +27,7 @@ export function posts(database: string): Promise<Post[]> {
 
 			const own = p.file(P.cover);
 			const external = page.cover?.type === 'external' ? page.cover.external.url : undefined;
+			const cover = own ? (own.hosted ? fileRoute('cover', page.id) : own.url) : page.cover ? (external ?? fileRoute('cover', page.id)) : undefined;
 			list.push({
 				id: `${slugify(title)}-${shortId(page.id)}`,
 				notionId: page.id,
@@ -35,7 +37,7 @@ export function posts(database: string): Promise<Post[]> {
 				pillar: p.text(P.pillar) || 'Process',
 				phase: p.text(P.phase),
 				tags: p.names(P.tags),
-				cover: own ? (own.hosted ? fileRoute('cover', page.id) : own.url) : page.cover ? (external ?? fileRoute('cover', page.id)) : undefined,
+				cover: cover && (await keepFiles(cover)),
 			});
 		}
 		// Lets links between posts in Notion point to the post on this site.
@@ -45,7 +47,7 @@ export function posts(database: string): Promise<Post[]> {
 	});
 }
 
-export const postHtml = (pageId: string) => cached(`content:${pageId}`, () => blocksToHtml(pageId));
+export const postHtml = (pageId: string) => cached(`content:${pageId}`, async () => keepFiles(await blocksToHtml(pageId)));
 
 export function tasks(database: string): Promise<Task[]> {
 	return cached(`planning:${database}`, async () => {

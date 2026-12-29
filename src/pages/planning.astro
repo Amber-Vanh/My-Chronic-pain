@@ -1,4 +1,5 @@
 ---
+import { url } from '../lib/url';
 import CheckList from '../components/CheckList.astro';
 import { OLRS, WEEK_ART } from '../consts';
 import Layout from '../layouts/Layout.astro';
@@ -21,7 +22,7 @@ const month = (w: (typeof calendar)[number]) => {
 };
 ---
 <Layout title="Planning" description="Four weeks, four milestones: from 4 to 29 January 2027.">
-	<header class="wrap page-head"><img src="/images/art/notes.webp" width="1200" height="825" alt="" />
+	<header class="wrap page-head"><img src={url('/images/art/notes.webp')} width="1200" height="825" alt="" />
 		<h1>Planning</h1>
 		<p>By Friday 29 January 2027, I present a strategy proposal with 3 recommended improvements, based on an end-to-end journey map of living with chronic pain.</p>
 	</header>
@@ -83,7 +84,7 @@ const month = (w: (typeof calendar)[number]) => {
 		<section id="milestones" role="tabpanel" aria-labelledby="tab-milestones" hidden>
 			{milestones.map((m) => (
 				<article class="mile" id={id(m.date, m.title)} tabindex="-1">
-					<div class="art"><img src={`/images/art/${m.olr.length && m.project ? WEEK_ART[m.project.n - 1] : 'pages'}.webp`} alt="" width="1200" height="825" loading="lazy" /></div>
+					<div class="art"><img src={url(`/images/art/${m.olr.length && m.project ? WEEK_ART[m.project.n - 1] : 'pages'}.webp`)} alt="" width="1200" height="825" loading="lazy" /></div>
 					<div class="what">
 						<p class="date">{formatDate(m.date!, { weekday: 'long', day: 'numeric', month: 'long' })} <small class={`pill ${color(m.status)}`}>{name(m.status)}</small></p>
 						<h2>{m.title}</h2>

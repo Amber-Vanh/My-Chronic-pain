@@ -1,4 +1,5 @@
 ---
+import { url } from '../lib/url';
 import PostCard from '../components/PostCard.astro';
 import { ABOUT, JOURNEY, PAIN, PAIN_POST, QUESTION, WEEK_ART } from '../consts';
 import Layout from '../layouts/Layout.astro';
@@ -14,8 +15,8 @@ const now = today();
 		<div class="figure">
 			{['scan', 'pain'].map((n) => (
 				<picture class={n}>
-					<source media="(max-width: 760px)" srcset={`/images/art/hero-${n}-phone.webp`} />
-					<img src={`/images/art/hero-${n}.webp`} width="2400" height="2000" alt="" fetchpriority={n === 'scan' ? 'high' : undefined} />
+					<source media="(max-width: 760px)" srcset={url(`/images/art/hero-${n}-phone.webp`)} />
+					<img src={url(`/images/art/hero-${n}.webp`)} width="2400" height="2000" alt="" fetchpriority={n === 'scan' ? 'high' : undefined} />
 				</picture>
 			))}
 		</div>
@@ -35,13 +36,13 @@ const now = today();
 			<h2>{QUESTION}</h2>
 			<div>
 				<p>I’m not asking how to cure pain, or who’s to blame. I’m asking where understanding breaks down, and what would help it hold.</p>
-				{explained && <p><a href={`/blog/${explained.id}/`}>Why I’m doing this</a></p>}
+				{explained && <p><a href={url(`/blog/${explained.id}/`)}>Why I’m doing this</a></p>}
 			</div>
 		</div>
 	</section>
 
 	<section class="wrap section">
-		<div class="head"><h2>Where it hurts, in my words</h2>{pain && <a href={`/blog/${pain.id}/`}>Read where it all began</a>}</div>
+		<div class="head"><h2>Where it hurts, in my words</h2>{pain && <a href={url(`/blog/${pain.id}/`)}>Read where it all began</a>}</div>
 		<div class="body">
 			{PAIN.map((p, i) => (
 				<div class="spot">
@@ -50,7 +51,7 @@ const now = today();
 						<span class="where">{p.where}</span>
 						<span class="words">{p.words}</span>
 					</label>
-					<img src={`/images/art/${p.art}.webp`} width="1200" height="1200" alt="" loading="lazy" />
+					<img src={url(`/images/art/${p.art}.webp`)} width="1200" height="1200" alt="" loading="lazy" />
 				</div>
 			))}
 		</div>
@@ -59,23 +60,23 @@ const now = today();
 	<section class="wrap journey-section">
 		<div class="head"><h2>I follow the full journey</h2></div>
 		<ol class="journey">
-			{JOURNEY.map((j) => <li><img src={`/images/art/${j.art}.webp`} width="1200" height="825" alt="" loading="lazy" /><h3>{j.title}</h3></li>)}
+			{JOURNEY.map((j) => <li><img src={url(`/images/art/${j.art}.webp`)} width="1200" height="825" alt="" loading="lazy" /><h3>{j.title}</h3></li>)}
 		</ol>
 	</section>
 
 	<div class="paper">
 		<section class="wrap section">
-			<div class="head"><h2>Latest posts</h2><a href="/blog/">All {posts.length} posts</a></div>
+			<div class="head"><h2>Latest posts</h2><a href={url('/blog/')}>All {posts.length} posts</a></div>
 			<div class="cards">{posts.slice(0, 3).map((post, i) => <PostCard {post} big={i === 0} />)}</div>
 		</section>
 	</div>
 
 	<section class="wrap section">
-		<div class="head"><h2>Four weeks, four milestones</h2><a href="/planning/">See the full planning</a></div>
+		<div class="head"><h2>Four weeks, four milestones</h2><a href={url('/planning/')}>See the full planning</a></div>
 		<ol class="weeks">
 			{weeks.map((w) => (
 				<li class:list={{ now: now >= w.start && now <= w.end }}>
-					<img src={`/images/art/${WEEK_ART[w.n - 1]}.webp`} width="1200" height="825" alt="" loading="lazy" />
+					<img src={url(`/images/art/${WEEK_ART[w.n - 1]}.webp`)} width="1200" height="825" alt="" loading="lazy" />
 					<div>
 						<p class="when">{formatDate(w.start, { day: 'numeric' })}–{formatDate(w.friday, { day: 'numeric', month: 'long' })}</p>
 						<h3>{w.title}</h3>
@@ -91,11 +92,11 @@ const now = today();
 	</section>
 
 	<section class="wrap me">
-		<div class="photo"><img src="/images/amber.webp" width="450" height="450" alt="Amber taking a mirror photo in front of a bookcase" loading="lazy" /></div>
+		<div class="photo"><img src={url('/images/amber.webp')} width="450" height="450" alt="Amber taking a mirror photo in front of a bookcase" loading="lazy" /></div>
 		<div>
 			<h2>Hi, I’m Amber</h2>
 			<p>{ABOUT.who}</p>
-			<p><a href="/about/">More about me and my ikigai</a></p>
+			<p><a href={url('/about/')}>More about me and my ikigai</a></p>
 		</div>
 	</section>
 </Layout>

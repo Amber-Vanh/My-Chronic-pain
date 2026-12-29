@@ -1,10 +1,11 @@
-// Everything the pages show. Each part comes from Notion when its database is set in .env (or on Vercel),
+// Everything the pages show. Each part comes from Notion when its database is set in .env (or in the GitHub workflow),
 // and otherwise from the copy in this repo (src/content/blog and src/data/planning.json).
 import { getCollection } from 'astro:content';
 import localChecklists from '../data/checklist.json';
 import localPlanning from '../data/planning.json';
 import { notion } from '../notion/client';
 import * as fromNotion from '../notion/source';
+import { url } from './url';
 import type { Checklist, Post, Session, Task } from './types';
 
 export async function getPosts(): Promise<Post[]> {
@@ -14,14 +15,10 @@ export async function getPosts(): Promise<Post[]> {
 	return [...posts].sort((a, b) => b.date.valueOf() - a.date.valueOf());
 }
 
-/** One post with its content and neighbours. A renamed post is found by the id at the end of its old link. */
+/** One post with its content and neighbours. */
 export async function getPost(id: string) {
 	const posts = await getPosts();
 	const i = posts.findIndex((p) => p.id === id);
-	if (i < 0) {
-		const moved = posts.find((p) => p.id.slice(-7) === id.slice(-7) && /-[0-9a-f]{6}$/.test(id));
-		return moved ? { moved: moved.id } : undefined;
-	}
 	const post = posts[i];
 	const raw = post.notionId
 		? await fromNotion.postHtml(post.notionId)
@@ -33,6 +30,7 @@ const strip = (html: string) => html.replace(/<[^>]+>/g, '');
 
 /** Splits off the AI log, gives the h2 headings an id for the contents list, and makes tables scrollable. */
 function prepare(raw: string) {
+	raw = raw.replace(/(href|src)="(\/[^"]*)"/g, (_, name, path) => `${name}="${url(path)}"`);
 	const minutes = Math.max(1, Math.round(strip(raw).split(/\s+/).length / 220));
 	const at = raw.search(/(<hr\s*\/?>\s*)?<h2[^>]*>\s*AI log\s*<\/h2>/i);
 	const main = at < 0 ? raw : raw.slice(0, at);
@@ -52,14 +50,8 @@ function prepare(raw: string) {
 export const getSessions = async (): Promise<Session[]> =>
 	notion.time ? [...(await fromNotion.sessions(notion.time))].sort((a, b) => b.date.localeCompare(a.date)) : [];
 
-/** The checklists next to the planning. If they can't be read, the planning still shows. */
-export async function getChecklists(): Promise<Checklist[]> {
-	if (!notion.home) return localChecklists;
-	return fromNotion.checklists(notion.home).catch((error) => {
-		console.error('Could not read the weekly checklist:', error);
-		return [];
-	});
-}
+/** The checklists next to the planning. */
+export const getChecklists = async (): Promise<Checklist[]> => (notion.home ? fromNotion.checklists(notion.home) : localChecklists);
 
 export const isMilestone = (t: Task) => t.status === 'milestone' || t.olr.length > 0 || t.criteria.length > 0;
 

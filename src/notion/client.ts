@@ -1,5 +1,5 @@
 // Small wrapper around the Notion API: reading rows, reading properties and turning page content into HTML.
-// Runs on the server for every (uncached) request, so it never touches the file system.
+// Runs while the site is being built.
 import {
 	Client,
 	collectAllDataSourceRows,
@@ -20,7 +20,7 @@ import {
 
 export type Page = PageObjectResponse;
 
-/** Notion settings from .env (locally) or the Vercel environment. A database left empty uses the local files. */
+/** Notion settings from .env (locally) or the GitHub workflow. A database left empty uses the local files. */
 const token = NOTION_TOKEN?.trim();
 const database = (value?: string) => (token && value?.trim()) || undefined;
 export const notion = {
@@ -179,8 +179,8 @@ export const slugify = (value: string) =>
 // ---------- files ----------
 
 /**
- * Files uploaded to Notion have links that expire after an hour, so the site links to /notion/file/…,
- * which asks Notion for a fresh link on every (cached) request. External links are used as they are.
+ * Files uploaded to Notion have links that expire after an hour, so they get a /notion/file/… link first.
+ * keepFiles() in files.ts downloads them and swaps the link for the copy. External links are used as they are.
  */
 export const fileRoute = (kind: 'block' | 'cover' | 'row', id: string) => `/notion/file/${kind}/${id}`;
 
