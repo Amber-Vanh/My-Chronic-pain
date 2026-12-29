@@ -1,10 +1,11 @@
 // Everything the pages show. Each part comes from Notion when its database is set in .env (or on Vercel),
 // and otherwise from the copy in this repo (src/content/blog and src/data/planning.json).
 import { getCollection } from 'astro:content';
+import localChecklists from '../data/checklist.json';
 import localPlanning from '../data/planning.json';
 import { notion } from '../notion/client';
 import * as fromNotion from '../notion/source';
-import type { Post, Session, Task } from './types';
+import type { Checklist, Post, Session, Task } from './types';
 
 export async function getPosts(): Promise<Post[]> {
 	const posts: Post[] = notion.blog
@@ -51,6 +52,15 @@ function prepare(raw: string) {
 export const getSessions = async (): Promise<Session[]> =>
 	notion.time ? [...(await fromNotion.sessions(notion.time))].sort((a, b) => b.date.localeCompare(a.date)) : [];
 
+/** The checklists next to the planning. If they can't be read, the planning still shows. */
+export async function getChecklists(): Promise<Checklist[]> {
+	if (!notion.home) return localChecklists;
+	return fromNotion.checklists(notion.home).catch((error) => {
+		console.error('Could not read the weekly checklist:', error);
+		return [];
+	});
+}
+
 export const isMilestone = (t: Task) => t.status === 'milestone' || t.olr.length > 0 || t.criteria.length > 0;
 
 /** The four weeks of the project, as in the plan of attack. The tasks themselves come from Notion. */
@@ -67,34 +77,59 @@ const addDays = (iso: string, days: number) => {
 	return d.toISOString().slice(0, 10);
 };
 
+/** The Monday of a day's week. */
+const monday = (iso: string) => addDays(iso, -((new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7));
+
 export async function getPlanning() {
 	const all: Task[] = notion.planning ? await fromNotion.tasks(notion.planning) : localPlanning;
-
-	// Something that returns almost daily (the pain diary) is one line per week instead of a card per day.
-	const count = new Map<string, number>();
-	for (const t of all) count.set(t.title, (count.get(t.title) ?? 0) + 1);
-	const isDaily = (t: Task) => count.get(t.title)! >= 8;
+	const dated = all.filter((t) => t.date).sort((a, b) => a.date!.localeCompare(b.date!) || +isMilestone(b) - +isMilestone(a) || a.title.localeCompare(b.title));
+	const between = (start: string, end: string) => dated.filter((t) => t.date! >= start && t.date! <= end);
 
 	const weeks = WEEKS.map((w) => {
 		const end = addDays(w.start, 6);
-		const inWeek = all.filter((t) => t.date && t.date >= w.start && t.date <= end);
-		const tasks = inWeek.filter((t) => !isDaily(t));
-		const weekend = tasks.some((t) => t.date! > addDays(w.start, 4));
+		const tasks = between(w.start, end);
+		const milestones = tasks.filter(isMilestone);
+		const work = tasks.filter((t) => !isMilestone(t));
 		return {
 			...w,
 			end,
-			days: Array.from({ length: weekend ? 7 : 5 }, (_, i) => {
-				const date = addDays(w.start, i);
-				return { date, tasks: tasks.filter((t) => t.date === date).sort((a, b) => +isMilestone(b) - +isMilestone(a)) };
-			}),
-			daily: [...new Set(inWeek.filter(isDaily).map((t) => t.title))],
-			milestone: tasks.filter((t) => isMilestone(t) && t.olr.length).at(-1) ?? tasks.filter(isMilestone).at(-1),
-			total: inWeek.filter((t) => !isMilestone(t)).length,
-			done: inWeek.filter((t) => !isMilestone(t) && t.status === 'done').length,
+			friday: addDays(w.start, 4),
+			milestone: milestones.filter((t) => t.olr.length).at(-1) ?? milestones.at(-1),
+			total: work.length,
+			done: work.filter((t) => t.status === 'done').length,
 		};
 	});
-	const placed = (t: Task) => t.date && t.date >= WEEKS[0].start && t.date <= weeks[3].end;
-	return { weeks, other: all.filter((t) => !placed(t)) };
+
+	// The week view runs from the first to the last week with something in it, and includes this week if it's close.
+	const now = monday(today());
+	let first = monday(dated[0]?.date ?? WEEKS[0].start);
+	let last = monday(dated.at(-1)?.date ?? WEEKS[3].start);
+	if (now < first && now >= addDays(first, -28)) first = now;
+	if (now > last && now <= addDays(last, 28)) last = now;
+	const calendar = [];
+	for (let start = first; start <= last && calendar.length < 60; start = addDays(start, 7)) {
+		const tasks = between(start, addDays(start, 6));
+		const weekend = tasks.some((t) => t.date! > addDays(start, 4));
+		calendar.push({
+			start,
+			total: tasks.length,
+			project: weeks.find((w) => w.start === start),
+			days: Array.from({ length: weekend ? 7 : 5 }, (_, i) => {
+				const date = addDays(start, i);
+				return { date, tasks: tasks.filter((t) => t.date === date) };
+			}),
+		});
+	}
+	// Opens on this week, or else on the next week with something in it.
+	const open = Math.max(0, calendar.findIndex((w) => w.start >= now && w.total > 0));
+	return {
+		weeks,
+		calendar,
+		open: now > last ? calendar.length - 1 : open,
+		thisWeek: calendar.findIndex((w) => w.start === now),
+		milestones: dated.filter(isMilestone).map((t) => ({ ...t, project: weeks.find((w) => t.date! >= w.start && t.date! <= w.end) })),
+		undated: all.filter((t) => !t.date),
+	};
 }
 
 /** Today in Belgium, as yyyy-mm-dd. */

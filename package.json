@@ -17,8 +17,7 @@
     "@astrojs/rss": "^4.0.20",
     "@astrojs/sitemap": "^3.7.7",
     "@astrojs/vercel": "^11.0.16",
-    "@fontsource-variable/figtree": "^6.0.0",
-    "@fontsource/yeseva-one": "^6.0.1",
+    "@fontsource-variable/host-grotesk": "^6.0.0",
     "@notionhq/client": "^5.27.1",
     "astro": "^7.3.8",
     "sharp": "^0.35.6"

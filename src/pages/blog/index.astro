@@ -1,47 +1,144 @@
 ---
 import PostCard from '../../components/PostCard.astro';
-import { PILLARS } from '../../consts';
+import { PHASES, PILLARS } from '../../consts';
 import Layout from '../../layouts/Layout.astro';
-import { getPosts } from '../../lib/data';
+import { formatDate, getPosts } from '../../lib/data';
 const posts = await getPosts();
-const used = [...new Set([...Object.keys(PILLARS), ...posts.map((p) => p.pillar)])].filter((p) => posts.some((x) => x.pillar === p));
+
+// Every filter lists what the posts use, in the order of Notion. New options in Notion are added by themselves.
+const used = (order: string[], values: string[]) => {
+	const all = new Set(values.filter(Boolean));
+	return [...order.filter((o) => all.has(o)), ...[...all].filter((v) => !order.includes(v)).sort()];
+};
+const month = (d: Date) => formatDate(d, { month: 'long', year: 'numeric' });
+const filters = [
+	{ key: 'type', label: 'Type', options: used(PILLARS, posts.map((p) => p.pillar)) },
+	{ key: 'phase', label: 'Phase', options: used(PHASES, posts.map((p) => p.phase)) },
+	{ key: 'tag', label: 'Tag', options: used([], posts.flatMap((p) => p.tags)) },
+	{ key: 'month', label: 'Month', options: [...new Set(posts.map((p) => month(p.date)))] },
+].filter((f) => f.options.length);
+const values = (p: (typeof posts)[number]) => JSON.stringify({ type: [p.pillar], phase: [p.phase], tag: p.tags, month: [month(p.date)] });
 ---
 <Layout title="Blog" description="Preparation, process, milestones and my own pain diary.">
-	<div class="wrap">
-		<header class="page-head">
-			<h1>Blog</h1>
-			<p>Everything I prepare, find out and feel along the way. Every Friday in January I post an update.</p>
-		</header>
-		{used.length > 1 && (
-			<div class="filters" role="group" aria-label="Filter posts">
-				<button type="button" data-f="" aria-pressed="true">All</button>
-				{used.map((p) => <button type="button" data-f={p} aria-pressed="false">{p}</button>)}
+	<header class="wrap page-head"><img src="/images/art/gap.webp" width="1200" height="825" alt="" />
+		<h1>Blog</h1>
+		<p>Everything I prepare, find out and feel along the way. Every Friday in January I post an update.</p>
+	</header>
+	<div class="paper">
+		<div class="wrap area">
+			<form id="filters" class="filters" role="search" aria-label="Filter posts" hidden>
+				<label class="search"><span>Search</span><input type="search" name="q" autocomplete="off" /></label>
+				{filters.map((f) => (
+					<fieldset>
+						<legend>{f.label}</legend>
+						{f.options.map((o) => (
+							<label class="opt"><input type="checkbox" name={f.key} value={o} /><span>{o}</span><small data-count></small></label>
+						))}
+					</fieldset>
+				))}
+			</form>
+			<div>
+				<div class="bar" id="bar" hidden>
+					<p role="status" id="count"></p>
+					<button type="button" id="clear" hidden>Clear filters</button>
+					<label class="sort">Sort <select name="sort" id="sort" form="filters"><option value="">Newest first</option><option value="old">Oldest first</option><option value="az">Title A–Z</option></select></label>
+				</div>
+				<div class="cards" id="cards">
+					{posts.map((post, i) => (
+						<div data-post={values(post)} data-text={`${post.title} ${post.summary} ${post.tags.join(' ')} ${post.pillar} ${post.phase}`.toLowerCase()} data-title={post.title} data-n={i}>
+							<PostCard {post} level="h2" />
+						</div>
+					))}
+				</div>
+				<p id="none" class="none" hidden>No posts match these filters.</p>
+				{!posts.length && <p class="none">No posts yet. The first one is on its way.</p>}
 			</div>
-		)}
-		<div class="cards">
-			{posts.map((post) => <div data-pillar={post.pillar}><PostCard {post} level="h2" /></div>)}
 		</div>
-		{!posts.length && <p>No posts yet. The first one is on its way.</p>}
 	</div>
 </Layout>
 <script>
-	const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-f]')];
-	const show = (f: string) => {
-		buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === f)));
-		document.querySelectorAll<HTMLElement>('[data-pillar]').forEach((el) => (el.hidden = !!f && el.dataset.pillar !== f));
-	};
-	buttons.forEach((b) => b.addEventListener('click', () => {
-		show(b.dataset.f!);
-		history.replaceState(null, '', b.dataset.f ? `?type=${encodeURIComponent(b.dataset.f)}` : location.pathname);
+	const form = document.querySelector<HTMLFormElement>('#filters')!;
+	const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+	const sort = $<HTMLSelectElement>('sort');
+	const search = form.querySelector<HTMLInputElement>('[name=q]')!;
+	const boxes = [...form.querySelectorAll<HTMLInputElement>('[type=checkbox]')];
+	const posts = [...document.querySelectorAll<HTMLElement>('[data-post]')].map((el) => ({
+		el,
+		text: el.dataset.text!,
+		title: el.dataset.title!,
+		n: Number(el.dataset.n),
+		values: JSON.parse(el.dataset.post!) as Record<string, string[]>,
 	}));
-	const first = new URLSearchParams(location.search).get('type');
-	if (first && buttons.some((b) => b.dataset.f === first)) show(first);
+	const keys = [...new Set(boxes.map((b) => b.name))];
+
+	function apply() {
+		const chosen = new Map(keys.map((k) => [k, boxes.filter((b) => b.name === k && b.checked).map((b) => b.value)]));
+		const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+		// Within one filter any option may match; every filter has to match.
+		const fits = (p: (typeof posts)[number], skip = '') =>
+			words.every((w) => p.text.includes(w)) &&
+			keys.every((k) => k === skip || !chosen.get(k)!.length || chosen.get(k)!.some((v) => p.values[k].includes(v)));
+
+		let shown = 0;
+		for (const p of posts) shown += +!(p.el.hidden = !fits(p));
+		for (const b of boxes) {
+			const n = posts.filter((p) => p.values[b.name].includes(b.value) && fits(p, b.name)).length;
+			const label = b.closest('label')!;
+			label.querySelector('[data-count]')!.textContent = String(n);
+			label.classList.toggle('empty', !n && !b.checked);
+		}
+		const order = [...posts].sort((a, b) => (sort.value === 'old' ? b.n - a.n : sort.value === 'az' ? a.title.localeCompare(b.title) : a.n - b.n));
+		$('cards').append(...order.map((p) => p.el));
+
+		const active = words.length > 0 || boxes.some((b) => b.checked);
+		$('count').textContent = active ? `${shown} of ${posts.length} posts` : `${posts.length} posts`;
+		$('clear').hidden = !active;
+		$('none').hidden = shown > 0 || !posts.length;
+
+		const url = new URLSearchParams();
+		for (const b of boxes) if (b.checked) url.append(b.name, b.value);
+		if (search.value.trim()) url.set('q', search.value.trim());
+		if (sort.value) url.set('sort', sort.value);
+		history.replaceState(null, '', url.size ? `?${url}` : location.pathname);
+	}
+
+	const url = new URLSearchParams(location.search);
+	for (const b of boxes) b.checked = url.getAll(b.name).includes(b.value);
+	search.value = url.get('q') ?? '';
+	sort.value = ['old', 'az'].includes(url.get('sort') ?? '') ? url.get('sort')! : '';
+	form.hidden = $('bar').hidden = false;
+	apply();
+	form.addEventListener('input', apply);
+	sort.addEventListener('change', apply);
+	form.addEventListener('submit', (e) => e.preventDefault());
+	$('clear').addEventListener('click', () => {
+		for (const b of boxes) b.checked = false;
+		search.value = '';
+		apply();
+		search.focus({ preventScroll: true });
+	});
 </script>
 <style>
-	.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 40px; }
-	button { padding: 9px 20px; border: 1.5px solid var(--navy); border-radius: 99px; background: none; color: var(--navy); font: 600 1rem var(--body); cursor: pointer; }
-	button:hover { background: var(--cream); }
-	button[aria-pressed='true'] { background: var(--navy); color: #fff; }
-	.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); gap: 56px 32px; }
-	[hidden] { display: none; }
+	.area { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 32px clamp(32px, 5vw, 80px); align-items: start; padding-block: clamp(40px, 5vw, 72px) var(--space); }
+	.filters { display: grid; gap: 28px; }
+	fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+	legend, .search span { display: block; padding: 0; margin-bottom: 8px; font-weight: 550; }
+	.search input { width: 100%; padding: 10px 14px; border: 1px solid #0e1b4866; border-radius: 10px; background: #fff; }
+	.opt { display: flex; align-items: baseline; gap: 10px; padding: 5px 0; cursor: pointer; }
+	.opt input { flex: none; width: 17px; height: 17px; margin: 0; accent-color: var(--navy); transform: translateY(3px); }
+	.opt:hover span { text-decoration: underline; text-decoration-thickness: 1px; }
+	.opt small { margin-left: auto; font-size: 0.95rem; color: var(--soft); font-variant-numeric: tabular-nums; }
+	.opt.empty span { color: var(--soft); }
+	.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-bottom: 28px; min-height: 42px; }
+	.bar button { padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 0.22em; cursor: pointer; color: var(--accent); }
+	.sort { margin-left: auto; }
+	select { margin-left: 6px; padding: 8px 12px; border: 1px solid #0e1b4866; border-radius: 10px; background: #fff; }
+	.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 56px 32px; }
+	.none { font-size: 1.2rem; }
+	@media (max-width: 860px) {
+		.area { grid-template-columns: minmax(0, 1fr); }
+		.filters { gap: 18px; }
+		.opt { display: inline-flex; margin: 0 18px 0 0; }
+		.opt small { margin-left: -4px; }
+	}
 </style>

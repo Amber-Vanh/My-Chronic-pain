@@ -12,6 +12,7 @@ import {
 import type { BlockObjectResponse, PageObjectResponse, RichTextItemResponse } from '@notionhq/client';
 import {
 	NOTION_BLOG_DB,
+	NOTION_HOME_PAGE,
 	NOTION_PLANNING_DB,
 	NOTION_TIME_DB,
 	NOTION_TOKEN,
@@ -26,6 +27,8 @@ export const notion = {
 	blog: database(NOTION_BLOG_DB),
 	planning: database(NOTION_PLANNING_DB),
 	time: database(NOTION_TIME_DB),
+	/** The Passion Project page, for the weekly checklist. */
+	home: database(NOTION_HOME_PAGE),
 };
 
 let client: Client | undefined;
@@ -221,7 +224,7 @@ export async function coverUrl(pageId: string, coverProperty: readonly string[])
 
 // ---------- page content to HTML ----------
 
-async function children(blockId: string): Promise<BlockObjectResponse[]> {
+export async function children(blockId: string): Promise<BlockObjectResponse[]> {
 	const results = await collectPaginatedAPI(api().blocks.children.list, { block_id: blockId });
 	return results.filter(isFullBlock);
 }

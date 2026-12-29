@@ -1,104 +1,251 @@
 ---
-import Scene from '../components/Scene.astro';
-import { OLRS, WEEK_SCENES } from '../consts';
+import CheckList from '../components/CheckList.astro';
+import { OLRS, WEEK_ART } from '../consts';
 import Layout from '../layouts/Layout.astro';
-import { formatDate, getPlanning, isMilestone, today } from '../lib/data';
-const { weeks, other } = await getPlanning();
+import { formatDate, getChecklists, getPlanning, isMilestone, today } from '../lib/data';
+const [{ calendar, milestones, undated, open, thisWeek }, lists] = await Promise.all([getPlanning(), getChecklists()]);
 const now = today();
-const labels: Record<string, string> = { done: 'Done', 'in progress': 'In progress', meeting: 'Meeting' };
-const usedOlrs = Object.entries(OLRS).map(([id, text]) => ({ id, text, weeks: weeks.filter((w) => w.days.some((d) => d.tasks.some((t) => t.olr.includes(id)))) }));
+
+const NAMES: Record<string, string> = { 'to do': 'To do', 'in progress': 'In progress', done: 'Done', meeting: 'Meeting', milestone: 'Milestone' };
+const name = (s: string) => NAMES[s] ?? s[0].toUpperCase() + s.slice(1);
+const color = (s: string) => (s in NAMES ? s.replace(' ', '-') : 'other');
+const inUse = new Set([...calendar.flatMap((w) => w.days.flatMap((d) => d.tasks)), ...undated].map((t) => t.status));
+const statuses = [...Object.keys(NAMES), ...[...inUse].filter((s) => !(s in NAMES))];
+
+// The checklist of a week, or else the last one before it.
+const listFor = (n?: number) => (n && lists.filter((l) => l.week <= n).sort((a, b) => b.week - a.week)[0]) || lists[0];
+const id = (date?: string, title = '') => `m-${date}-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+const month = (w: (typeof calendar)[number]) => {
+	const a = formatDate(w.days[0].date, { month: 'long' }), b = formatDate(w.days.at(-1)!.date, { month: 'long', year: 'numeric' });
+	return b.startsWith(a) ? b : `${a} – ${b}`;
+};
 ---
 <Layout title="Planning" description="Four weeks, four milestones: from 4 to 29 January 2027.">
-	<header class="wrap page-head">
+	<header class="wrap page-head"><img src="/images/art/notes.webp" width="1200" height="825" alt="" />
 		<h1>Planning</h1>
 		<p>By Friday 29 January 2027, I present a strategy proposal with 3 recommended improvements, based on an end-to-end journey map of living with chronic pain.</p>
-		<nav class="jump" aria-label="Weeks">{weeks.map((w) => <a href={`#week-${w.n}`}>Week {w.n}</a>)}</nav>
 	</header>
 
-	{weeks.map((w) => (
-		<section class="wrap week" id={`week-${w.n}`} aria-labelledby={`w${w.n}`}>
-			<div class="week-head">
-				<div class="pic"><Scene name={WEEK_SCENES[w.n - 1]} /></div>
-				<div>
-				<h2 id={`w${w.n}`}><span>Week {w.n}</span> {w.title}</h2>
-				<p>{w.done} of {w.total} tasks done.{w.daily.length > 0 && ` Every weekday: ${w.daily.join(', ').toLowerCase()}.`}</p>
+	<div class="wrap" id="planner" data-open={open} data-this={thisWeek}>
+		<div class="tabs" role="tablist" aria-label="Planning views">
+			<button type="button" role="tab" id="tab-week" aria-controls="week" aria-selected="true">Week view</button>
+			<button type="button" role="tab" id="tab-milestones" aria-controls="milestones" aria-selected="false" tabindex="-1">Milestones</button>
+		</div>
+
+		<section id="week" role="tabpanel" aria-labelledby="tab-week">
+			<div class="tools">
+				<fieldset class="status">
+					<legend class="sr">Filter by status</legend>
+					<label><input type="radio" name="status" value="" checked /><span>All</span></label>
+					{statuses.map((s) => <label><input type="radio" name="status" value={s} /><span>{name(s)}</span></label>)}
+				</fieldset>
+				<div class="nav">
+					<button type="button" data-go="-1" aria-label="Previous week"><svg viewBox="0 0 12 12" width="14" height="14" aria-hidden="true"><path d="M8 1.5 3.5 6 8 10.5" /></svg></button>
+					<button type="button" data-go="0">Today</button>
+					<button type="button" data-go="1" aria-label="Next week"><svg viewBox="0 0 12 12" width="14" height="14" aria-hidden="true"><path d="M4 1.5 8.5 6 4 10.5" /></svg></button>
 				</div>
 			</div>
-			<ol class="days" style={`--n:${w.days.length}`}>
-				{w.days.map((d) => (
-					<li class:list={['day', { today: d.date === now }]}>
-						<h3><time datetime={d.date}>{formatDate(d.date, { weekday: 'short', day: 'numeric' })}</time>{d.date === now && <span class="sr"> (today)</span>}</h3>
-						<ul class="tasks">
-							{d.tasks.map((t) => (
-								<li class:list={['task', { star: isMilestone(t), done: t.status === 'done' }]}>
-									{isMilestone(t) && <svg width="18" height="18" style="color:var(--mustard)" aria-hidden="true"><use href="#star" /></svg>}
-									<span>{t.title}</span>
-									{labels[t.status] && <small>{labels[t.status]}</small>}
-								</li>
-							))}
-						</ul>
-					</li>
-				))}
-			</ol>
-			{w.milestone && w.milestone.criteria.length > 0 && (
-				<div class="goal">
-					<h3>I reach this milestone when I have</h3>
-					<ul>{w.milestone.criteria.map((c) => <li>{c}</li>)}</ul>
-					{w.milestone.olr.length > 0 && <p class="olr">{w.milestone.olr.map((o) => <a href={`#${o}`}>{o}</a>)}</p>}
+
+			{calendar.map((w, i) => {
+				const list = listFor(w.project?.n);
+				return (
+					<div class="view" data-week={i} hidden={i !== open}>
+						{list && (
+							<aside aria-label="Checklist">
+								<h3>{list.title}</h3>
+								<CheckList items={list.items} />
+							</aside>
+						)}
+						<div class="cal">
+							<h2 tabindex="-1">{month(w)}{w.project && <small>Week {w.project.n}: {w.project.title}</small>}</h2>
+							<ol class="days" style={`--n:${w.days.length}`}>
+								{w.days.map((d) => (
+									<li class:list={['day', { today: d.date === now }]}>
+										<h3><time datetime={d.date}><span>{formatDate(d.date, { weekday: 'short' })}</span> <b>{formatDate(d.date, { day: 'numeric' })}</b></time>{d.date === now && <span class="sr"> (today)</span>}</h3>
+										<ul class="tasks">
+											{d.tasks.map((t) => (
+												<li class:list={['task', { star: isMilestone(t) }]} data-status={t.status}>
+													{isMilestone(t) ? <a href={`#${id(t.date, t.title)}`} data-milestone>{t.title}</a> : <span>{t.title}</span>}
+													<small class={`pill ${color(t.status)}`}>{name(t.status)}</small>
+												</li>
+											))}
+										</ul>
+									</li>
+								))}
+							</ol>
+							<p class="empty" hidden={w.total > 0}>{w.total ? 'Nothing with this status this week.' : 'Nothing planned this week.'}</p>
+						</div>
+					</div>
+				);
+			})}
+
+			{undated.length > 0 && (
+				<div class="undated">
+					<h2>No date yet</h2>
+					<ul class="tasks">{undated.map((t) => <li class="task" data-status={t.status}><span>{t.title}</span><small class={`pill ${color(t.status)}`}>{name(t.status)}</small></li>)}</ul>
 				</div>
 			)}
 		</section>
-	))}
 
-	{other.length > 0 && (
-		<section class="wrap week">
-			<h2>Not in the four weeks yet</h2>
-			<ul class="other">{other.map((t) => <li>{t.title}{t.date && `, ${formatDate(t.date, { day: 'numeric', month: 'long' })}`}{labels[t.status] && ` (${labels[t.status].toLowerCase()})`}</li>)}</ul>
+		<section id="milestones" role="tabpanel" aria-labelledby="tab-milestones" hidden>
+			{milestones.map((m) => (
+				<article class="mile" id={id(m.date, m.title)} tabindex="-1">
+					<div class="art"><img src={`/images/art/${m.olr.length && m.project ? WEEK_ART[m.project.n - 1] : 'pages'}.webp`} alt="" width="1200" height="825" loading="lazy" /></div>
+					<div class="what">
+						<p class="date">{formatDate(m.date!, { weekday: 'long', day: 'numeric', month: 'long' })} <small class={`pill ${color(m.status)}`}>{name(m.status)}</small></p>
+						<h2>{m.title}</h2>
+						{m.criteria.length > 0 && <Fragment><h3>I reach this milestone when I have</h3><ul class="criteria">{m.criteria.map((c) => <li>{c}</li>)}</ul></Fragment>}
+						{m.olr.length > 0 && <Fragment><h3>What it shows (OLRs)</h3><dl>{m.olr.map((o) => <div><dt>{o}</dt><dd lang="nl">{OLRS[o]}</dd></div>)}</dl></Fragment>}
+					</div>
+				</article>
+			))}
+			{!milestones.length && <p class="empty">No milestones yet.</p>}
 		</section>
-	)}
-
-	<section class="wrap week">
-		<h2>What the OLRs mean</h2>
-		<dl class="olrs">
-			{usedOlrs.map((o) => <div id={o.id}><dt>{o.id}</dt><dd><span lang="nl">{o.text}</span>{o.weeks.length > 0 && <small>Week {o.weeks.map((w) => w.n).join(', ')}</small>}</dd></div>)}
-		</dl>
-	</section>
+	</div>
 </Layout>
-<style>
-	.jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
-	.jump a { padding: 9px 20px; border: 1.5px solid var(--navy); border-radius: 99px; font-weight: 600; text-decoration: none; }
-	.jump a:hover { background: var(--cream); }
-	.week { margin-bottom: clamp(72px, 9vw, 120px); scroll-margin-top: 24px; }
-	.week-head { display: flex; align-items: center; gap: clamp(18px, 3vw, 36px); margin-bottom: 28px; }
-	.pic { flex: none; width: clamp(110px, 20vw, 240px); aspect-ratio: 7 / 5; overflow: hidden; border-radius: 24px; }
-	.week-head p { margin-top: 10px; color: var(--soft); }
-	h2 { font-size: clamp(1.9rem, 4vw, 3rem); }
-	h2 span { color: var(--coral-ink); }
-	.days { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 12px; }
-	.day { padding: 16px 12px 14px; border-radius: 24px; background: var(--cream); }
-	.day h3 { padding: 0 6px 12px; font: 400 1.3rem/1 var(--display); }
-	.today { background: var(--mustard); }
-	.tasks { display: grid; gap: 8px; }
-	.task { padding: 10px 12px; border-radius: 14px; background: #fff; font-size: 0.97rem; line-height: 1.4; overflow-wrap: break-word; }
-	.task small { display: block; font-weight: 700; }
-	.done span { text-decoration: line-through; }
-	.star { background: var(--navy); color: #fff; font-weight: 600; }
-	.star svg { margin-bottom: 6px; }
-	.goal { margin-top: 12px; padding: clamp(20px, 3vw, 32px); border-radius: 24px; background: var(--mint); }
-	.goal ul { margin: 12px 0 0; padding-left: 1.2em; columns: 2 320px; column-gap: 48px; }
-	.goal li { break-inside: avoid; margin-bottom: 6px; }
-	.olr { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 16px; font-weight: 700; font-size: 0.95rem; }
-	.other { margin-top: 20px; font-size: 1.1rem; }
-	.other li { padding: 12px 0; border-bottom: 1px solid var(--line); }
-	.olrs { margin-top: 24px; }
-	.olrs div { display: grid; grid-template-columns: 130px 1fr; gap: 4px 24px; padding: 14px 12px; border-bottom: 1px solid var(--line); scroll-margin-top: 24px; }
-	.olrs div:target { background: var(--cream); }
-	dt { font-weight: 700; }
-	dd small { display: block; color: var(--soft); font-size: 0.95rem; }
-	@media (max-width: 900px) {
-		.days { grid-template-columns: 1fr; }
-		.day { display: grid; grid-template-columns: 74px 1fr; padding: 12px; }
-		.day h3 { padding: 10px 6px; }
+<script>
+	const root = document.getElementById('planner')!;
+	const $$ = <T extends HTMLElement>(q: string) => [...root.querySelectorAll<T>(q)];
+	const weeks = $$('[data-week]');
+	const go = $$<HTMLButtonElement>('[data-go]');
+	const tabs = $$<HTMLButtonElement>('[role=tab]');
+	const thisWeek = Number(root.dataset.this);
+	let at = Number(root.dataset.open);
+
+	function week(n: number) {
+		at = Math.min(weeks.length - 1, Math.max(0, n));
+		weeks.forEach((w, i) => (w.hidden = i !== at));
+		// aria-disabled keeps the focus on the button at the first and last week.
+		go[0].setAttribute('aria-disabled', String(at === 0));
+		go[1].setAttribute('aria-disabled', String(thisWeek < 0 || at === thisWeek));
+		go[2].setAttribute('aria-disabled', String(at === weeks.length - 1));
 	}
-	@media (max-width: 560px) { .olrs div { grid-template-columns: 1fr; } }
+	go.forEach((b) => b.addEventListener('click', () => {
+		if (b.getAttribute('aria-disabled') === 'true') return;
+		week(b.dataset.go === '0' ? thisWeek : at + Number(b.dataset.go));
+	}));
+
+	function filter(status: string) {
+		$$('.task').forEach((t) => (t.hidden = !!status && t.dataset.status !== status));
+		$$('.view').forEach((v) => (v.querySelector<HTMLElement>('.empty')!.hidden = !!v.querySelector('.task:not([hidden])')));
+		$$('.undated').forEach((v) => (v.hidden = !v.querySelector('.task:not([hidden])')));
+	}
+	$$<HTMLInputElement>('[name=status]').forEach((r) => r.addEventListener('change', () => filter(r.value)));
+
+	function tab(name: string, focus = false) {
+		for (const t of tabs) {
+			const on = t.getAttribute('aria-controls') === name;
+			t.setAttribute('aria-selected', String(on));
+			t.tabIndex = on ? 0 : -1;
+			document.getElementById(t.getAttribute('aria-controls')!)!.hidden = !on;
+			if (on && focus) t.focus();
+		}
+	}
+	tabs.forEach((t, i) => {
+		t.addEventListener('click', () => {
+			tab(t.getAttribute('aria-controls')!);
+			history.replaceState(null, '', i ? '#milestones' : location.pathname);
+		});
+		t.addEventListener('keydown', (e) => {
+			if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') tabs[1 - i].click(), tabs[1 - i].focus();
+		});
+	});
+
+	// A milestone in the week view opens its explanation.
+	function hash() {
+		const target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+		if (location.hash === '#milestones') tab('milestones');
+		else if (target && target.classList.contains('mile')) {
+			tab('milestones');
+			target.scrollIntoView();
+			target.focus({ preventScroll: true });
+		} else if (!location.hash) tab('week');
+	}
+	addEventListener('hashchange', hash);
+	const checked = root.querySelector<HTMLInputElement>('[name=status]:checked');
+	if (checked?.value) filter(checked.value);
+	week(at);
+	hash();
+</script>
+<noscript><style is:global>#planner [hidden] { display: revert !important; } #planner .tabs, #planner .tools, #planner .empty { display: none !important; }</style></noscript>
+<style>
+	#planner { padding-bottom: var(--space); }
+	button { border: 0; background: none; cursor: pointer; }
+	.tabs { display: flex; gap: 28px; border-bottom: 1px solid var(--line); }
+	.tabs button { margin-bottom: -1px; padding: 10px 0 12px; border-bottom: 2px solid transparent; font-size: 1.1rem; color: var(--soft); }
+	.tabs button:hover { color: var(--ink); }
+	.tabs [aria-selected='true'] { border-color: var(--mauve); color: var(--ink); }
+
+	.tools { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; padding-block: 18px 28px; }
+	.status { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; }
+	.status input { position: absolute; opacity: 0; }
+	.status span { display: block; padding: 5px 14px; border: 1px solid var(--glass-line); border-radius: 99px; cursor: pointer; }
+	.status span:hover { background: var(--glass); }
+	.status :checked + span { border-color: var(--petal); background: var(--petal); color: var(--navy); }
+	.status :focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+	.nav { display: flex; align-items: center; gap: 4px; }
+	.nav button { min-width: 38px; min-height: 38px; padding: 0 10px; border-radius: 8px; }
+	.nav button:hover { background: var(--glass); }
+	.nav [aria-disabled='true'] { opacity: 0.45; cursor: default; }
+	.nav svg { margin: auto; fill: none; stroke: currentColor; stroke-width: 1.4; }
+
+	.view { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 28px clamp(24px, 3vw, 44px); }
+	.view > .cal:only-child { grid-column: 1 / -1; }
+	aside h3 { margin: 6px 0 12px; font-size: 1.2rem; }
+	.cal h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin-bottom: 18px; font-size: 1.7rem; font-weight: 450; letter-spacing: -0.015em; }
+	.cal h2 small { font-size: 1.0625rem; font-weight: 400; letter-spacing: 0; color: var(--soft); }
+	.days { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); overflow: hidden; border: 1px solid var(--glass-line); border-radius: var(--round); background: linear-gradient(160deg, #87a7d01f, #0e1b4866); }
+	.day { min-height: 380px; padding: 0 8px 12px; }
+	.day + .day { border-left: 1px solid var(--line); }
+	.day h3 { padding: 10px 4px; font-size: 1rem; font-weight: 400; color: var(--soft); }
+	.day time { display: flex; justify-content: space-between; align-items: center; }
+	.day b { display: grid; place-items: center; min-width: 28px; height: 28px; font-weight: 450; color: var(--ink); }
+	.today b { border-radius: 99px; background: var(--mauve); color: var(--night); }
+	.task { padding: 10px 11px 11px; border: 1px solid var(--glass-line); border-radius: 9px; background: #1b3450; line-height: 1.32; overflow-wrap: break-word; }
+	.day .task { margin-bottom: 7px; }
+	.task > :first-child { display: block; }
+	.star { border-color: #c18db4a6; background: #3a3459; }
+	.star a::after { content: ''; position: absolute; inset: 0; }
+	.star { position: relative; }
+	.pill { display: inline-block; flex: none; white-space: nowrap; margin-top: 8px; padding: 1px 9px; border-radius: 5px; font-size: 0.875rem; line-height: 1.5; background: #c5cfde; color: var(--night); }
+	.to-do { background: #edbfca; color: #50162a; }
+	.in-progress { background: #a9c8f0; color: #0e1b48; }
+	.done { background: #b1dcc6; color: #0f3a27; }
+	.meeting { background: #d5c0ec; color: #321a54; }
+	.milestone { background: #f2dc9b; color: #443406; }
+	.empty { padding: 20px 4px; color: var(--soft); }
+	.undated { margin-top: 56px; }
+	.undated h2 { margin-bottom: 16px; font-size: 1.4rem; font-weight: 450; }
+	.undated .tasks { display: flex; flex-wrap: wrap; gap: 8px; }
+	.undated .task { display: flex; align-items: center; gap: 14px; }
+	.undated .pill { margin: 0; }
+
+	.mile { display: grid; grid-template-columns: 1fr 1.7fr; gap: 28px clamp(28px, 5vw, 72px); padding-block: clamp(36px, 5vw, 64px); border-bottom: 1px solid var(--line); scroll-margin-top: 12px; }
+	.mile:focus { outline: none; }
+	.mile .art { position: sticky; top: 24px; align-self: start; }
+	.mile img { width: 100%; border-radius: var(--round); }
+	.date { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; color: var(--soft); }
+	.date .pill { margin: 0; }
+	.mile h2 { margin: 10px 0 28px; font-size: clamp(1.8rem, 3.4vw, 2.8rem); }
+	.mile h3 { margin: 28px 0 10px; font-size: 1.1rem; }
+	.criteria li { position: relative; padding: 8px 0 8px 24px; }
+	.criteria li::before { content: ''; position: absolute; left: 2px; top: 1.15em; width: 8px; height: 8px; border-radius: 9px; background: var(--mauve); }
+	dl div { display: grid; grid-template-columns: 110px 1fr; gap: 2px 20px; padding: 10px 0; border-top: 1px solid var(--line); }
+	dt { font-weight: 550; }
+	dd { color: var(--soft); }
+
+	@media (max-width: 960px) {
+		.view { grid-template-columns: minmax(0, 1fr); }
+		aside { order: 2; }
+		.days { grid-template-columns: 1fr; }
+		.day { min-height: 0; padding: 4px 12px 8px; }
+		.day + .day { border-left: 0; border-top: 1px solid var(--line); }
+		.day time { justify-content: flex-start; gap: 6px; }
+	}
+	@media (max-width: 700px) {
+		.mile { grid-template-columns: 1fr; }
+		.mile .art { position: static; }
+		.mile img { aspect-ratio: 2; object-fit: cover; }
+		dl div { grid-template-columns: 1fr; }
+	}
 </style>

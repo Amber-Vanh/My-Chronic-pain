@@ -23,3 +23,7 @@ export type Task = {
 };
 
 export type Session = { title: string; date: string; hours: number; activity: string; notes: string };
+
+/** The weekly checklist from the Passion Project page. `week` is the number in its heading ("WEEK 01"). */
+export type CheckItem = { text: string; done: boolean; items: CheckItem[] };
+export type Checklist = { title: string; week: number; items: CheckItem[] };

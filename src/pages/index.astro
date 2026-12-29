@@ -1,75 +1,95 @@
 ---
-import BodyMap from '../components/BodyMap.astro';
 import PostCard from '../components/PostCard.astro';
-import Scene from '../components/Scene.astro';
-import Talk from '../components/Talk.astro';
-import Wave from '../components/Wave.astro';
-import { ABOUT, JOURNEY, QUESTION, WEEK_SCENES } from '../consts';
+import { ABOUT, JOURNEY, PAIN, PAIN_POST, QUESTION, WEEK_ART } from '../consts';
 import Layout from '../layouts/Layout.astro';
 import { formatDate, getPlanning, getPosts, today } from '../lib/data';
 
 const [posts, { weeks }] = await Promise.all([getPosts(), getPlanning()]);
 const explained = posts.find((p) => p.id.endsWith('8d6d94'));
+const pain = posts.find((p) => p.id.endsWith(PAIN_POST));
 const now = today();
 ---
 <Layout>
-	<section class="hero">
+	<section class="hero" id="hero">
+		{['scan', 'pain'].map((n) => (
+			<picture class={n}>
+				<source media="(max-width: 760px)" srcset={`/images/art/hero-${n}-phone.webp`} />
+				<img src={`/images/art/hero-${n}.webp`} width="2400" height="1500" alt="" fetchpriority={n === 'scan' ? 'high' : undefined} />
+			</picture>
+		))}
 		<div class="wrap text">
 			<h1>Your pain is more than a number</h1>
 			<p>I’m Amber. I’ve lived with pain that doesn’t show up on scans for eight years. Here I research how it can be truly understood.</p>
-			<div class="cta">
-				<a class="btn" href="/blog/">Read the blog</a>
-				{explained && <a class="plain" href={`/blog/${explained.id}/`}>Why I’m doing this</a>}
-			</div>
+			<fieldset class="see">
+				<legend class="sr">Choose what the picture shows</legend>
+				<label><input type="radio" name="see" value="scan" checked /><span>What the scan shows</span></label>
+				<label><input type="radio" name="see" value="feel" /><span>What I feel</span></label>
+			</fieldset>
 		</div>
-		<div class="stage"><Talk /></div>
 	</section>
+
 	<section class="question">
 		<div class="wrap">
 			<h2>{QUESTION}</h2>
-			<p>I’m not asking how to cure pain, or who’s to blame. I’m asking where understanding breaks down, and what would help it hold.</p>
+			<div>
+				<p>I’m not asking how to cure pain, or who’s to blame. I’m asking where understanding breaks down, and what would help it hold.</p>
+				{explained && <p><a href={`/blog/${explained.id}/`}>Why I’m doing this</a></p>}
+			</div>
 		</div>
 	</section>
-	<Wave color="var(--navy)" flip />
 
 	<section class="wrap section">
+		<div class="head"><h2>Where it hurts, in my words</h2>{pain && <a href={`/blog/${pain.id}/`}>Read where it all began</a>}</div>
+		<div class="body">
+			{PAIN.map((p, i) => (
+				<div class="spot">
+					<label>
+						<input class="sr" type="radio" name="spot" checked={i === 0} />
+						<span class="where">{p.where}</span>
+						<span class="words">{p.words}</span>
+					</label>
+					<img src={`/images/art/${p.art}.webp`} width="1200" height="1200" alt="" loading="lazy" />
+				</div>
+			))}
+		</div>
+	</section>
+
+	<section class="wrap journey-section">
 		<div class="head"><h2>I follow the full journey</h2></div>
 		<ol class="journey">
-			{JOURNEY.map((j) => <li><div class="pic"><Scene name={j.scene} /></div><h3>{j.title}</h3></li>)}
+			{JOURNEY.map((j) => <li><img src={`/images/art/${j.art}.webp`} width="1200" height="825" alt="" loading="lazy" /><h3>{j.title}</h3></li>)}
 		</ol>
 	</section>
 
-	<Wave color="var(--blush)" />
-	<BodyMap />
-	<Wave color="var(--blush)" flip />
+	<div class="paper">
+		<section class="wrap section">
+			<div class="head"><h2>Latest posts</h2><a href="/blog/">All {posts.length} posts</a></div>
+			<div class="cards">{posts.slice(0, 3).map((post, i) => <PostCard {post} big={i === 0} />)}</div>
+		</section>
+	</div>
 
 	<section class="wrap section">
-		<div class="head"><h2>Latest posts</h2><a href="/blog/">All {posts.length} posts</a></div>
-		<div class="cards">{posts.slice(0, 3).map((post) => <PostCard {post} />)}</div>
-	</section>
-
-	<Wave color="var(--teal)" />
-	<section class="plan">
-		<div class="wrap">
-			<div class="head"><h2>Four weeks, four milestones</h2><a href="/planning/">See the full planning</a></div>
-			<ol class="weeks">
-				{weeks.map((w) => (
-					<li class:list={{ now: now >= w.start && now <= w.end }}>
-						<div class="pic"><Scene name={WEEK_SCENES[w.n - 1]} /></div>
-						<p class="when">{formatDate(w.start, { day: 'numeric' })}–{formatDate(w.days[4].date, { day: 'numeric', month: 'long' })}</p>
+		<div class="head"><h2>Four weeks, four milestones</h2><a href="/planning/">See the full planning</a></div>
+		<ol class="weeks">
+			{weeks.map((w) => (
+				<li class:list={{ now: now >= w.start && now <= w.end }}>
+					<img src={`/images/art/${WEEK_ART[w.n - 1]}.webp`} width="1200" height="825" alt="" loading="lazy" />
+					<div>
+						<p class="when">{formatDate(w.start, { day: 'numeric' })}–{formatDate(w.friday, { day: 'numeric', month: 'long' })}</p>
 						<h3>{w.title}</h3>
-						{w.milestone && <p class="goal">{w.milestone.criteria[0]}</p>}
-						<p class="count">{w.done} of {w.total} tasks done</p>
+					</div>
+					<p class="goal">{w.milestone?.criteria[0]}</p>
+					<div class="count">
+						<span>{w.done} of {w.total} tasks done</span>
 						<progress max={w.total || 1} value={w.done} aria-label={`Week ${w.n} progress`}></progress>
-					</li>
-				))}
-			</ol>
-		</div>
+					</div>
+				</li>
+			))}
+		</ol>
 	</section>
-	<Wave color="var(--teal)" flip />
 
-	<section class="wrap section me">
-		<img src="/images/amber.webp" width="450" height="450" alt="Amber taking a mirror photo in front of a bookcase" loading="lazy" />
+	<section class="wrap me">
+		<div class="photo"><img src="/images/amber.webp" width="450" height="450" alt="Amber taking a mirror photo in front of a bookcase" loading="lazy" /></div>
 		<div>
 			<h2>Hi, I’m Amber</h2>
 			<p>{ABOUT.who}</p>
@@ -77,55 +97,111 @@ const now = today();
 		</div>
 	</section>
 </Layout>
+<script>
+	// Moving over the scan shows what it misses.
+	const hero = document.getElementById('hero')!;
+	const layer = hero.querySelector<HTMLElement>('.pain')!;
+	hero.addEventListener('pointermove', (e) => {
+		if (e.pointerType !== 'mouse') return;
+		const box = layer.getBoundingClientRect();
+		layer.style.setProperty('--x', `${e.clientX - box.left}px`);
+		layer.style.setProperty('--y', `${e.clientY - box.top}px`);
+	});
+</script>
 <style>
-	.hero { margin-top: -90px; padding-top: 90px; background: var(--mint); overflow: hidden; }
-	.text { padding-block: clamp(28px, 4vh, 52px) 28px; text-align: center; }
-	h1 { font-size: clamp(2.9rem, 6.2vw, 5.6rem); line-height: 1; }
-	.text > p { max-width: 54ch; margin: 20px auto 24px; font-size: 1.2rem; }
-	.cta { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px 28px; }
-	.plain { font-weight: 600; }
-	.stage :global(svg) { width: 100%; height: auto; }
-	.question { background: var(--navy); color: #fff; text-align: center; padding-block: clamp(40px, 5vw, 72px); }
-	.question h2 { max-width: 21em; margin-inline: auto; font-size: clamp(1.9rem, 4vw, 3.2rem); line-height: 1.16; }
-	.question p { max-width: 52ch; margin: 28px auto 0; font-size: 1.2rem; color: #dbe2ef; }
-	.pic { overflow: hidden; border-radius: 28px; aspect-ratio: 7 / 5; }
-	.journey { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; padding: 0; list-style: none; }
-	.journey li:nth-child(even) { margin-top: 48px; }
-	.journey .pic { aspect-ratio: 1; }
-	.journey h3 { margin-top: 16px; font-size: 1.2rem; }
-	.head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 40px; }
-	.head a { font-weight: 700; }
-	.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 48px 32px; }
-	.plan { background: var(--teal); color: #fff; padding-block: clamp(40px, 5vw, 72px); }
-	.weeks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px; }
-	.weeks .pic { margin: -12px -12px 20px; border-radius: 18px; }
-	.weeks li { display: flex; flex-direction: column; padding: 24px; border-radius: 28px; background: #ffffff1c; }
-	.weeks .now { background: var(--mustard); color: var(--navy); }
-	.weeks h3 { margin: 4px 0 12px; font: 400 1.6rem/1.15 var(--display); }
-	.goal { margin-bottom: 24px; }
-	.count { margin-top: auto; font-size: 0.95rem; }
-	progress { appearance: none; width: 100%; height: 8px; margin-top: 8px; border: 0; border-radius: 9px; overflow: hidden; background: #ffffff40; }
-	progress::-webkit-progress-bar { background: #ffffff40; }
-	progress::-webkit-progress-value { background: var(--mustard); }
-	progress::-moz-progress-bar { background: var(--mustard); }
-	.now progress::-webkit-progress-value { background: var(--navy); }
-	.now progress::-moz-progress-bar { background: var(--navy); }
-	.me { display: grid; grid-template-columns: minmax(180px, 320px) minmax(0, 60ch); gap: clamp(28px, 7vw, 96px); align-items: center; justify-content: center; padding-bottom: 0; }
+	@property --r { syntax: '<length>'; inherits: true; initial-value: 0px; }
+	.hero { position: relative; display: grid; align-items: center; min-height: min(100svh, 62.5vw); margin-top: -84px; padding-block: 120px 60px; overflow: hidden; }
+	.hero picture, .hero picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 50%; }
+	.hero::after { content: ''; position: absolute; inset: auto 0 0; height: 22%; background: linear-gradient(transparent, var(--night)); pointer-events: none; }
+	.text { z-index: 1; }
+	/* A soft lens. It rests on the ribs until you move it, and opens fully with "What I feel". */
+	.pain { --x: 58%; --y: 52%; --r: clamp(110px, 13vw, 220px); mask: radial-gradient(circle var(--r) at var(--x) var(--y), #000 45%, transparent); transition: --r 1.4s cubic-bezier(0.3, 0.7, 0.2, 1); }
+	.hero:has([value='feel']:checked) .pain { --r: 260vmax; }
+	@starting-style { .pain { --r: 0px; } }
+	.text { position: relative; pointer-events: none; }
+	.text > * { pointer-events: auto; }
+	h1 { max-width: 9ch; font-size: clamp(3.1rem, 6.4vw, 7rem); font-weight: 330; line-height: 0.98; letter-spacing: -0.035em; }
+	.text > p { max-width: 38ch; margin: 28px 0 32px; font-size: 1.2rem; color: #d3dcea; }
+	.see { display: inline-flex; margin: 0; padding: 4px; border: 1px solid var(--glass-line); border-radius: 99px; background: #0e1f2fb3; }
+	.see label { cursor: pointer; }
+	.see input { position: absolute; opacity: 0; }
+	.see span { display: block; padding: 9px 18px; border-radius: 99px; transition: background 0.3s, color 0.3s; }
+	.see :checked + span { background: var(--petal); color: var(--navy); }
+	.see :focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
+
+	.question { background: linear-gradient(180deg, var(--night), #3d5a80 16%, var(--sky) 38%, var(--petal) 72%, #f6e9f0); color: var(--navy); padding-block: clamp(200px, 24vw, 340px) var(--space); }
+	.question .wrap { display: grid; grid-template-columns: 2fr 1fr; gap: 32px clamp(32px, 6vw, 90px); align-items: end; }
+	.question h2 { font-size: clamp(2rem, 4.6vw, 4rem); line-height: 1.08; }
+	.question p + p { margin-top: 14px; }
+	.question p { font-size: 1.15rem; }
+
+	/* The words stay readable; the picture follows the part you point at. */
+	.body { position: relative; min-height: min(46vw, 600px); display: grid; align-content: center; }
+	.spot label { display: grid; grid-template-columns: 8.5em 1fr; gap: 4px 20px; width: 54%; padding: 16px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+	.spot:first-child label { border-top: 1px solid var(--line); }
+	.where { font-size: 1.3rem; line-height: 1.3; letter-spacing: -0.01em; transition: color 0.3s; }
+	.words { color: var(--soft); }
+	.spot label:hover .where, .spot:has(:checked) .where { color: var(--mauve); }
+	.spot:has(:checked) .words { color: var(--ink); }
+	.spot:has(:focus-visible) label { outline: 2px solid var(--accent); outline-offset: 2px; }
+	.spot img { position: absolute; right: 0; top: 0; width: 41%; height: 100%; object-fit: cover; border-radius: var(--round); opacity: 0; transition: opacity 0.7s; pointer-events: none; }
+	.spot:has(:checked) img { opacity: 1; }
+
+	.journey-section { padding-bottom: var(--space); }
+	.journey { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+	.journey img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+	.journey li:first-child img { border-radius: var(--round) 0 0 var(--round); }
+	.journey li:last-child img { border-radius: 0 var(--round) var(--round) 0; }
+	.journey h3 { padding: 16px 16px 0 0; font-size: 1.2rem; font-weight: 400; }
+
+	.cards { display: grid; grid-template-columns: 1.7fr 1fr; gap: 40px clamp(28px, 4vw, 56px); }
+	.cards > :global(:first-child) { grid-row: span 2; }
+	.cards > :global(.big .art) { aspect-ratio: 1 / 1.08; }
+
+	.weeks li { display: grid; grid-template-columns: 200px 1fr 1.4fr 180px; gap: 16px clamp(20px, 3vw, 44px); align-items: center; padding-block: 18px; border-top: 1px solid var(--line); }
+	.weeks li:last-child { border-bottom: 1px solid var(--line); }
+	.weeks img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; }
+	.weeks h3 { font-size: 1.45rem; font-weight: 400; line-height: 1.2; letter-spacing: -0.015em; }
+	.when, .goal, .count { color: var(--soft); }
+	.now h3, .now .when { color: var(--mauve); }
+	progress { appearance: none; display: block; width: 100%; height: 3px; margin-top: 10px; border: 0; background: var(--line); }
+	progress::-webkit-progress-bar { background: var(--line); }
+	progress::-webkit-progress-value { background: var(--mauve); }
+	progress::-moz-progress-bar { background: var(--mauve); }
+
+	.me { display: grid; grid-template-columns: minmax(180px, 380px) minmax(0, 56ch); gap: clamp(28px, 7vw, 110px); align-items: center; padding-bottom: var(--space); }
 	.me p { margin-top: 18px; font-size: 1.15rem; }
-	.me a { font-weight: 700; }
-	@media (max-width: 860px) {
-		.stage { margin-inline: -4vw; }
-		.journey { grid-template-columns: 1fr 1fr; gap: 28px 16px; }
-		.journey li:nth-child(even) { margin-top: 0; }
+	.photo img { width: 100%; border-radius: var(--round); }
+
+	@media (max-width: 900px) {
+		.question .wrap { grid-template-columns: 1fr; }
+		.spot label { width: auto; }
+		.body { gap: 40px; }
+		.spot label, .spot:first-child label { padding: 14px 0 0; border: 0; grid-template-columns: 1fr; cursor: default; }
+		.spot { display: flex; flex-direction: column-reverse; }
+		.spot img { position: static; width: 100%; height: auto; aspect-ratio: 5 / 4; opacity: 1; }
+		.body { grid-template-columns: 1fr 1fr; align-items: end; align-items: start; gap: 36px 16px; }
+		.spot .words, .spot:has(:checked) .words { color: var(--soft); }
+		.spot:has(:checked) .where, .spot label:hover .where { color: var(--ink); }
+		.journey { grid-template-columns: 1fr 1fr; gap: 28px 12px; }
+		.journey img, .journey li:first-child img, .journey li:last-child img { aspect-ratio: 1; border-radius: var(--round); }
+		.cards { grid-template-columns: 1fr; }
+		.cards > :global(.big .art) { aspect-ratio: 4 / 3; }
+		.weeks li { grid-template-columns: 110px 1fr; }
+		.weeks img { align-self: start; aspect-ratio: 1; grid-row: span 3; }
 	}
-	@media (max-width: 640px) {
-		/* On a phone, zoom in a little on the two people. */
-		.hero { margin-top: -130px; padding-top: 130px; }
-		.stage { margin-inline: 0; overflow: hidden; }
-		.stage :global(svg) { width: 124%; max-width: none; margin-left: -12%; }
+	@media (max-width: 760px) {
+		.hero { min-height: 0; align-items: end; padding-block: 0 24px; }
+		.hero picture, .hero picture img { height: 118vw; }
+		.hero picture img { object-position: 50% 40%; mask: linear-gradient(#000 70%, transparent); }
+		.pain { --x: 40%; --y: 50%; --r: 30vw; }
+		.text { padding-top: 104vw; }
+		h1 { max-width: none; }
+		.text > p { margin: 20px 0 24px; }
+		.see span { padding: 9px 14px; font-size: 1rem; }
 	}
 	@media (max-width: 640px) {
 		.me { grid-template-columns: 1fr; }
-		.me img { width: 200px; }
+		.photo { max-width: 260px; }
 	}
 </style>

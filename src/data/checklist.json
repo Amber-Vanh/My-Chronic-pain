@@ -1,0 +1,50 @@
+[
+	{
+		"title": "WEEK 01",
+		"week": 1,
+		"items": [
+			{
+				"text": "sec. research",
+				"done": false,
+				"items": [
+					{
+						"text": "books",
+						"done": false,
+						"items": []
+					},
+					{
+						"text": "articles",
+						"done": false,
+						"items": []
+					}
+				]
+			},
+			{
+				"text": "prep prim research",
+				"done": false,
+				"items": [
+					{
+						"text": "find people",
+						"done": false,
+						"items": []
+					},
+					{
+						"text": "own experience",
+						"done": false,
+						"items": []
+					}
+				]
+			},
+			{
+				"text": "blogposts of everything",
+				"done": false,
+				"items": []
+			},
+			{
+				"text": "pain blogposts",
+				"done": false,
+				"items": []
+			}
+		]
+	}
+]

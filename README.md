@@ -10,8 +10,9 @@ Made with [Astro](https://astro.build) and the Notion API. The Notion connection
 | --- | --- |
 | Blog, and the posts on the home page | the *Blog Posts* database |
 | Planning, and the four weeks on the home page | the *Planning* database |
+| Checklist next to the planning | the to-dos under headings like *WEEK 01* on the *Passion Project* page |
 | Hours (in the menu once there are hours) | the *Time tracking* database |
-| About, the question and the body drawing | `src/consts.ts` |
+| About, the question and the pain descriptions | `src/consts.ts` |
 
 ## Run it
 
@@ -29,8 +30,8 @@ in `src/content/blog` and `src/data`. That copy doesn't change by itself.
 1. Go to [notion.so/profile/integrations](https://www.notion.so/profile/integrations) and make a new
    **internal** integration with only *Read content*. Copy its secret.
 2. In Notion, open the *Passion Project* page: `•••` → *Connections* → add the integration.
-3. Copy `.env.example` to `.env` and paste the secret after `NOTION_TOKEN=`. The databases are
-   already filled in. Never commit `.env`.
+3. Copy `.env.example` to `.env` and paste the secret after `NOTION_TOKEN=`. The databases and
+   the page are already filled in. Never commit `.env`.
 4. Run `npm run notion:inspect`. Every line should have a ✓.
 5. Restart `npm run dev`. Change something in Notion and reload the page.
 
@@ -38,8 +39,8 @@ in `src/content/blog` and `src/data`. That copy doesn't change by itself.
 
 1. Push this repo to GitHub.
 2. On [vercel.com](https://vercel.com): *Add New → Project* and import it.
-3. Under *Environment Variables*, add `NOTION_TOKEN`, `NOTION_BLOG_DB`, `NOTION_PLANNING_DB` and
-   `NOTION_TIME_DB` from `.env`.
+3. Under *Environment Variables*, add `NOTION_TOKEN`, `NOTION_BLOG_DB`, `NOTION_PLANNING_DB`,
+   `NOTION_TIME_DB` and `NOTION_HOME_PAGE` from `.env`.
 4. Deploy, and put the address you get in `site` in `astro.config.mjs`.
 
 Changes in Notion now show up after about a minute. Reload twice if you still see the old page.
@@ -60,6 +61,9 @@ Every row in *Blog Posts* with a title is public, also while I'm still writing i
 
 ## Good to know
 
+- A new *Pillar*, *Phase* or *Tag* in Notion becomes a filter on the blog as soon as a post uses it.
+- A checklist under a heading *WEEK 02* shows next to week 2. A week without one shows the last one before it.
+- Posts without a *Cover* in Notion get a picture from `public/images/art` that fits the title or type.
 - Posts are sorted by *Publish date*. Without one, the day the page was made in Notion is used.
 - The site asks Google not to list it. Change `searchable` in `src/consts.ts` to change that.
 - Renamed a property in Notion? Add the new name in `src/notion/config.ts`.

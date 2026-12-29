@@ -37,3 +37,15 @@ for (const [part, key] of Object.entries(databases) as [keyof typeof databases, 
 		console.log('    Did you give the integration access? In Notion: ••• → Connections.');
 	}
 }
+
+const home = process.env.NOTION_HOME_PAGE?.trim();
+console.log('\nchecklist (NOTION_HOME_PAGE)');
+if (!home) console.log('  not set, the planning shows the checklist from the repo');
+else {
+	try {
+		await notion.pages.retrieve({ page_id: extractNotionId(home) ?? home });
+		console.log('  ✓ the page can be read');
+	} catch (error) {
+		console.log(`  ✗ ${error instanceof Error ? error.message : error}`);
+	}
+}

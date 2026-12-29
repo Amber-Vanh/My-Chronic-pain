@@ -7,8 +7,8 @@ const byActivity = [...sessions.reduce((m, s) => m.set(s.activity, (m.get(s.acti
 const h = (n: number) => `${Number(n.toFixed(2))} h`;
 ---
 <Layout title="Hours" description="The hours I worked on my passion project.">
-	<div class="wrap">
-		<header class="page-head"><h1>Hours</h1><p>{sessions.length ? `${h(total)} in ${sessions.length} ${sessions.length === 1 ? 'session' : 'sessions'} so far.` : 'No hours logged yet. They show up here as soon as I log my first session.'}</p></header>
+	<div class="wrap page">
+		<header class="page-head"><img src="/images/art/night.webp" width="1200" height="825" alt="" /><h1>Hours</h1><p>{sessions.length ? `${h(total)} in ${sessions.length} ${sessions.length === 1 ? 'session' : 'sessions'} so far.` : 'No hours logged yet. They show up here as soon as I log my first session.'}</p></header>
 		{sessions.length > 0 && (
 			<Fragment>
 				<dl class="bars">{byActivity.map(([a, n]) => <div><dt>{a}</dt><dd><i style={`width:${(n / byActivity[0][1]) * 100}%`} /><span>{h(n)}</span></dd></div>)}</dl>
@@ -21,11 +21,12 @@ const h = (n: number) => `${Number(n.toFixed(2))} h`;
 	</div>
 </Layout>
 <style>
+	.page { padding-bottom: var(--space); }
 	.bars { display: grid; gap: 14px; margin-bottom: 64px; }
 	.bars div { display: grid; grid-template-columns: 100px 1fr; align-items: center; }
-	.bars dt { font-weight: 700; }
+	.bars dt { font-weight: 500; }
 	.bars dd { display: flex; align-items: center; gap: 12px; padding-right: 70px; }
-	.bars i { height: 28px; border-radius: 0 99px 99px 0; background: var(--coral); }
+	.bars i { height: 10px; border-radius: 99px; background: var(--mauve); }
 	.bars span { white-space: nowrap; margin-right: -70px; }
 	.scroll { overflow-x: auto; }
 	table { width: 100%; border-collapse: collapse; }

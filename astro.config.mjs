@@ -28,6 +28,7 @@ export default defineConfig({
 			NOTION_BLOG_DB: secret(),
 			NOTION_PLANNING_DB: secret(),
 			NOTION_TIME_DB: secret(),
+			NOTION_HOME_PAGE: secret(),
 			NOTION_WEBHOOK_SECRET: secret(),
 		},
 	},

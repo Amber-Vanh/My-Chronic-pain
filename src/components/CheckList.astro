@@ -1,0 +1,20 @@
+---
+import type { CheckItem } from '../lib/types';
+interface Props { items: CheckItem[] }
+const { items } = Astro.props;
+---
+<ul class="check">
+	{items.map((i) => (
+		<li class:list={{ done: i.done }}>
+			<p><i aria-hidden="true">{i.done && <svg viewBox="0 0 12 12" width="12" height="12"><path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" stroke-width="1.8" /></svg>}</i><span>{i.text}{i.done && <span class="sr"> (done)</span>}</span></p>
+			{i.items.length > 0 && <Astro.self items={i.items} />}
+		</li>
+	))}
+</ul>
+<style>
+	.check .check { padding-left: 26px; }
+	p { display: flex; gap: 10px; padding: 4px 0; line-height: 1.4; }
+	i { flex: none; display: grid; place-items: center; width: 16px; height: 16px; margin-top: 3px; border: 1px solid var(--sky); border-radius: 3px; }
+	.done > p { color: var(--soft); text-decoration: line-through; }
+	.done > p i { background: var(--sky); color: var(--night); }
+</style>

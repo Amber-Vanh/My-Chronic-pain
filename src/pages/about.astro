@@ -1,51 +1,44 @@
 ---
-import Scene from '../components/Scene.astro';
 import { ABOUT } from '../consts';
 import Layout from '../layouts/Layout.astro';
 import { getPosts } from '../lib/data';
 const strategist = (await getPosts()).find((p) => p.id.endsWith('5bd5cb'));
-const colors = [['var(--blush)', 'var(--coral)'], ['var(--mint)', 'var(--teal)'], ['#ffe3a3', 'var(--coral)'], ['#cfd8e8', 'var(--navy)']];
+const art = ['lily', 'layers', 'listen', 'orbs'];
 ---
 <Layout title="About" description={ABOUT.who}>
 	<section class="wrap intro">
-		<img src="/images/amber.webp" width="450" height="450" alt="Amber taking a mirror photo in front of a bookcase" />
 		<div>
 			<h1>Who is Amber</h1>
 			<p>{ABOUT.who}</p>
 		</div>
+		<img src="/images/amber.webp" width="450" height="450" alt="Amber taking a mirror photo in front of a bookcase" />
 	</section>
-	<div class="wrap strip">{['home', 'move', 'visions'].map((name) => <div><Scene {name} /></div>)}</div>
 	<section class="wrap section">
 		<h2 class="iki">{ABOUT.ikigai}</h2>
 		<p class="note">That’s my ikigai, and it’s made of four parts:</p>
 		<ul class="parts">
-			{ABOUT.parts.map((p, i) => (
-				<li style={`background:${colors[i][0]}`}>
-					<svg width="56" height="56" style={`color:${colors[i][1]};--two:var(--mustard)`} aria-hidden="true"><use href={`#${p.icon}`} /></svg>
-					<h3>{p.label}</h3><p>{p.text}</p>
-				</li>
-			))}
+			{ABOUT.parts.map((p, i) => <li><img src={`/images/art/${art[i]}.webp`} width="1200" height="825" alt="" loading="lazy" /><h3>{p.label}</h3><p>{p.text}</p></li>)}
 		</ul>
 	</section>
-	<section class="wrap project">
-		<h2>My passion project</h2>
-		<div><p>{ABOUT.project}</p>{strategist && <p><a href={`/blog/${strategist.id}/`}>What an experience strategist does</a></p>}</div>
-	</section>
+	<div class="paper">
+		<section class="wrap section project">
+			<h2>My passion project</h2>
+			<div><p>{ABOUT.project}</p>{strategist && <p><a href={`/blog/${strategist.id}/`}>What an experience strategist does</a></p>}</div>
+		</section>
+	</div>
 </Layout>
 <style>
-	.intro { display: grid; grid-template-columns: minmax(200px, 400px) 1fr; gap: clamp(28px, 7vw, 96px); align-items: center; padding-top: clamp(32px, 5vw, 72px); }
-	h1 { font-size: clamp(2.6rem, 6.4vw, 5rem); }
-	.intro p { max-width: 54ch; margin-top: 20px; font-size: 1.25rem; }
-	.strip { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 16px; margin-top: 64px; }
-	.strip div { height: clamp(120px, 21vw, 260px); overflow: hidden; border-radius: 28px; }
-	.iki { max-width: 16em; }
-	.note { margin: 18px 0 32px; font-size: 1.15rem; color: var(--soft); }
-	.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }
-	.parts li { padding: 28px 26px 32px; border-radius: 28px; }
-	.parts h3 { margin-top: 36px; }
-	.parts p { font: 400 1.5rem/1.2 var(--display); margin-top: 4px; }
+	.intro { display: grid; grid-template-columns: 1fr minmax(200px, 450px); gap: clamp(28px, 7vw, 110px); align-items: center; padding-top: clamp(32px, 5vw, 72px); }
+	h1 { font-size: clamp(2.8rem, 7vw, 5.6rem); }
+	.intro p { max-width: 50ch; margin-top: 24px; font-size: 1.25rem; color: #d3dcea; }
+	.intro img { width: 100%; border-radius: var(--round); }
+	.iki { max-width: 15em; font-size: clamp(2.2rem, 5vw, 4.2rem); }
+	.note { margin: 20px 0 36px; font-size: 1.15rem; color: var(--soft); }
+	.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 32px 20px; }
+	.parts img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--round); }
+	.parts h3 { margin-top: 16px; font-weight: 400; color: var(--soft); }
+	.parts p { font-size: 1.4rem; line-height: 1.25; letter-spacing: -0.015em; }
 	.project { display: grid; grid-template-columns: 1fr 1.4fr; gap: 24px clamp(28px, 6vw, 80px); }
 	.project p { font-size: 1.2rem; margin-bottom: 16px; }
-	.project a { font-weight: 700; }
-	@media (max-width: 720px) { .intro, .project { grid-template-columns: 1fr; } .intro img { width: 220px; } .strip { grid-template-columns: 1fr 1fr; } .strip div:first-child { grid-column: 1 / -1; height: 200px; } }
+	@media (max-width: 720px) { .intro, .project { grid-template-columns: 1fr; } .intro img { max-width: 300px; } .parts { grid-template-columns: 1fr 1fr; } }
 </style>

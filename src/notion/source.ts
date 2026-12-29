@@ -1,7 +1,9 @@
 // Turns the rows of the Notion databases into the types in src/lib/types.ts.
-import type { Post, Session, Task } from '../lib/types';
+import type { CheckItem, Checklist, Post, Session, Task } from '../lib/types';
+import { extractNotionId } from '@notionhq/client';
+import type { BlockObjectResponse } from '@notionhq/client';
 import { cached } from './cache';
-import { blocksToHtml, fileRoute, normalize, postLinks, properties, queryDatabase, slugify } from './client';
+import { blocksToHtml, children, fileRoute, normalize, plain, postLinks, properties, queryDatabase, slugify } from './client';
 import { PROPERTIES } from './config';
 
 const compact = (id: string) => id.replace(/-/g, '');
@@ -84,4 +86,44 @@ export function sessions(database: string): Promise<Session[]> {
 			];
 		});
 	});
+}
+
+type ToDo = Extract<BlockObjectResponse, { type: 'to_do' }>;
+
+async function checkItem(block: ToDo): Promise<CheckItem> {
+	const inner = block.has_children ? await children(block.id) : [];
+	return {
+		text: plain(block.to_do.rich_text),
+		done: block.to_do.checked,
+		items: (await Promise.all(inner.filter((b) => b.type === 'to_do').map(checkItem))).filter((i) => i.text),
+	};
+}
+
+/** Every heading like "WEEK 01" on the page, also inside columns, with the to-dos under it. */
+export function checklists(page: string): Promise<Checklist[]> {
+	const walk = async (id: string): Promise<Checklist[]> => {
+		const lists: Checklist[] = [];
+		let list: Checklist | undefined;
+		for (const block of await children(id)) {
+			if (block.type === 'column_list' || block.type === 'column') {
+				lists.push(...(await walk(block.id)));
+			} else if (block.type.startsWith('heading_')) {
+				const value = (block as unknown as Record<string, { rich_text: Parameters<typeof plain>[0] }>)[block.type];
+				const title = plain(value.rich_text).trim();
+				const week = /^week\s*0*(\d+)/i.exec(title)?.[1];
+				list = week ? { title, week: Number(week), items: [] } : undefined;
+				if (list) lists.push(list);
+				// A heading that folds open has its to-dos inside it.
+				if (list && block.has_children) {
+					const inner = (await children(block.id)).filter((b) => b.type === 'to_do');
+					list.items.push(...(await Promise.all(inner.map(checkItem))));
+				}
+			} else if (block.type === 'to_do' && list) {
+				const item = await checkItem(block);
+				if (item.text) list.items.push(item);
+			}
+		}
+		return lists;
+	};
+	return cached(`checklist:${page}`, async () => (await walk(extractNotionId(page) ?? page)).filter((l) => l.items.length));
 }

@@ -1,23 +1,30 @@
 ---
 import Cover from '../../components/Cover.astro';
-import { pillarColor } from '../../consts';
 import Layout from '../../layouts/Layout.astro';
 import { formatDate, getPost } from '../../lib/data';
 const found = await getPost(Astro.params.slug ?? '');
 if (!found) return Astro.rewrite('/404');
 if ('moved' in found) return Astro.redirect(`/blog/${found.moved}/`, 301);
 const { post, newer, older, html, aiLog, headings, minutes } = found;
+const filter = (key: string, value: string) => `/blog/?${new URLSearchParams({ [key]: value })}`;
 ---
 <Layout title={post.title} description={post.summary}>
-	<article class={`c-${pillarColor(post.pillar)}`}>
-		<header class="wrap head">
+	<article>
+		<header class="wrap head-post">
 			<div>
-				<p class="meta"><a class="tag" href={`/blog/?type=${encodeURIComponent(post.pillar)}`}>{post.pillar}</a> <time datetime={post.date.toISOString()}>{formatDate(post.date)}</time> <span>{minutes} min read</span></p>
 				<h1>{post.title}</h1>
 				<p class="lead">{post.summary}</p>
+				<p class="meta">
+					<time datetime={post.date.toISOString()}>{formatDate(post.date)}</time>
+					<span>{minutes} min read</span>
+					<a href={filter('type', post.pillar)}>{post.pillar}</a>
+					{post.phase && <a href={filter('phase', post.phase)}>{post.phase}</a>}
+					{post.tags.map((t) => <a href={filter('tag', t)}>{t}</a>)}
+				</p>
 			</div>
-			<div class="art"><Cover {post} /></div>
+			<div class="art"><Cover {post} eager /></div>
 		</header>
+		<div class="paper">
 		<div class="wrap body">
 			{headings.length > 2 && (
 				<nav class="toc" aria-label="In this post">
@@ -30,23 +37,23 @@ const { post, newer, older, html, aiLog, headings, minutes } = found;
 				{aiLog && <aside class="ai prose" aria-labelledby="ai-log"><h2 id="ai-log">AI log</h2><Fragment set:html={aiLog} /></aside>}
 			</div>
 		</div>
+		</div>
 	</article>
 	<nav class="wrap pager" aria-label="More posts">
-		{older && <a href={`/blog/${older.id}/`}><span>Previous post</span>{older.title}</a>}
-		{newer && <a class="next" href={`/blog/${newer.id}/`}><span>Next post</span>{newer.title}</a>}
+		{older && <a href={`/blog/${older.id}/`}><div><Cover post={older} /></div><span>Previous post</span>{older.title}</a>}
+		{newer && <a class="next" href={`/blog/${newer.id}/`}><div><Cover post={newer} /></div><span>Next post</span>{newer.title}</a>}
 	</nav>
 </Layout>
 <style>
-	.head { display: grid; grid-template-columns: 1.5fr 1fr; gap: clamp(28px, 5vw, 72px); align-items: center; padding-block: clamp(28px, 5vw, 64px); }
-	.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; color: var(--soft); }
-	.tag { text-decoration: none; }
-	h1 { margin: 20px 0; font-size: clamp(2.4rem, 5.6vw, 4.6rem); }
-	.lead { max-width: 54ch; font-size: 1.25rem; line-height: 1.55; color: var(--soft); }
-	.art { aspect-ratio: 7 / 5; border-radius: 40px; overflow: hidden; }
-	.body { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: clamp(32px, 6vw, 90px); padding-top: 24px; }
+	.head-post { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(28px, 5vw, 72px); align-items: center; padding-block: clamp(20px, 3vw, 40px) clamp(40px, 6vw, 88px); }
+	h1 { font-size: clamp(2.5rem, 5.4vw, 4.8rem); }
+	.lead { max-width: 52ch; margin: 24px 0; font-size: 1.2rem; color: #d3dcea; }
+	.meta { display: flex; flex-wrap: wrap; gap: 6px 20px; color: var(--soft); }
+	.art { aspect-ratio: 1; max-height: 560px; width: 100%; border-radius: var(--round); overflow: hidden; }
+	.body { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: clamp(32px, 6vw, 90px); padding-block: clamp(48px, 7vw, 100px) var(--space); }
 	.body > .main:only-child { grid-column: 1 / -1; }
 	.toc { position: sticky; top: 32px; align-self: start; max-height: calc(100vh - 64px); overflow: auto; font-size: 0.95rem; line-height: 1.4; }
-	.toc p { font-weight: 700; margin-bottom: 12px; }
+	.toc p { font-weight: 550; margin-bottom: 12px; }
 	.toc li { margin-bottom: 10px; }
 	.toc a { color: var(--soft); text-decoration: none; }
 	.toc a:hover { color: var(--ink); text-decoration: underline; }
@@ -57,43 +64,44 @@ const { post, newer, older, html, aiLog, headings, minutes } = found;
 	.prose :global(h2) { margin: 2em 0 0.6em; font-size: clamp(1.7rem, 3vw, 2.3rem); scroll-margin-top: 24px; }
 	.prose :global(> h2:first-child) { margin-top: 0; }
 	.prose :global(h3) { margin: 1.8em 0 0.5em; font-size: 1.3rem; }
-	.prose :global(a) { color: var(--coral-ink); font-weight: 600; }
+	.prose :global(a) { color: var(--accent); font-weight: 500; }
 	.prose :global(:is(ul, ol)) { padding-left: 1.3em; }
 	.prose :global(li) { margin-bottom: 0.5em; padding-left: 0.2em; }
-	.prose :global(li::marker) { color: var(--coral-ink); font-weight: 700; }
+	.prose :global(li::marker) { color: var(--accent); font-weight: 550; }
 	.prose :global(.todo) { list-style: none; padding-left: 0; }
-	.prose :global(blockquote) { max-width: 30em; margin: 1.6em 0; font: 400 clamp(1.4rem, 2.6vw, 1.95rem)/1.32 var(--display); }
-	.prose :global(blockquote strong) { font-weight: 400; }
+	.prose :global(blockquote) { max-width: 30em; margin: 1.6em 0; font-size: clamp(1.45rem, 2.6vw, 2.05rem); font-weight: 350; line-height: 1.28; letter-spacing: -0.015em; }
+	.prose :global(blockquote strong) { font-weight: inherit; }
 	.prose :global(figure) { max-width: none; margin-block: 2.2em; }
-	.prose :global(figure img) { width: 100%; max-width: max-content; max-height: 90vh; object-fit: contain; object-position: left; border-radius: 18px; }
+	.prose :global(figure img) { width: 100%; max-width: max-content; max-height: 90vh; object-fit: contain; object-position: left; border-radius: var(--round); }
 	.prose :global(figcaption) { margin-top: 10px; font-size: 0.95rem; color: var(--soft); }
 	.prose :global(.gallery) { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; max-width: none; }
 	.prose :global(.gallery figure) { margin: 0; }
-	.prose :global(.callout) { display: flex; gap: 14px; padding: 20px 24px; border-radius: 20px; background: var(--cream); }
-	.prose :global(details) { padding: 14px 20px; border-radius: 16px; background: var(--cream); }
-	.prose :global(summary) { font-weight: 700; cursor: pointer; }
-	.prose :global(hr) { height: 0; border: 0; border-top: 2px dashed var(--mustard); }
+	.prose :global(.callout) { display: flex; gap: 14px; padding: 20px 24px; border-radius: var(--round); background: var(--glass); }
+	.prose :global(details) { padding: 14px 20px; border-radius: 16px; background: var(--glass); }
+	.prose :global(summary) { font-weight: 550; cursor: pointer; }
+	.prose :global(hr) { height: 0; border: 0; border-top: 1px solid var(--line); }
 	.prose :global(pre) { overflow-x: auto; padding: 18px; border-radius: 14px; background: var(--navy); color: #fff; font-size: 0.9rem; }
 	.prose :global(.table) { max-width: none; overflow-x: auto; }
 	.prose :global(table) { width: 100%; border-collapse: collapse; font-size: 1rem; }
 	.prose :global(:is(th, td)) { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; min-width: 130px; }
 
-	.ai { margin-top: 64px; padding: clamp(24px, 4vw, 40px); border-radius: 28px; background: var(--cream); font-size: 1.02rem; }
+	.ai { margin-top: 64px; padding: clamp(24px, 4vw, 40px); border-radius: var(--round); background: var(--glass); font-size: 1.02rem; }
 	.ai h2 { font-size: 1.6rem; }
 
-	.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 80px; }
-	.pager a { padding: 24px 28px; border-radius: 28px; background: var(--mint); font: 400 1.35rem/1.25 var(--display); text-decoration: none; }
-	.pager a:hover { text-decoration: underline; }
-	.pager .next { grid-column: 2; text-align: right; background: var(--blush); }
-	.pager span { display: block; margin-bottom: 6px; font: 600 0.95rem var(--body); }
+	.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 32px clamp(28px, 5vw, 72px); padding-block: clamp(56px, 7vw, 100px); }
+	.pager a { font-size: clamp(1.3rem, 2.2vw, 1.8rem); font-weight: 400; line-height: 1.2; letter-spacing: -0.015em; text-decoration: none; }
+	.pager a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+	.pager div { aspect-ratio: 16 / 8; margin-bottom: 16px; border-radius: var(--round); overflow: hidden; }
+	.pager span { display: block; margin-bottom: 4px; font-size: 1rem; letter-spacing: 0; color: var(--soft); }
+	.pager .next { grid-column: 2; }
 	@media (max-width: 900px) {
 		.body { grid-template-columns: minmax(0, 1fr); }
 		.toc { display: none; }
 	}
 	@media (max-width: 700px) {
-		.head { grid-template-columns: 1fr; }
-		.art { order: -1; }
+		.head-post { grid-template-columns: 1fr; }
+		.art { aspect-ratio: 4 / 3; }
 		.pager { grid-template-columns: 1fr; }
-		.pager .next { grid-column: 1; text-align: left; }
+		.pager .next { grid-column: 1; }
 	}
 </style>
