@@ -60,6 +60,20 @@ export async function queryDatabase(databaseUrlOrId: string): Promise<Page[]> {
 	return pages;
 }
 
+/** The options of the select and multi-select properties of a database, by property name, in the order of Notion. */
+export async function databaseOptions(databaseUrlOrId: string): Promise<Record<string, string[]>> {
+	const db = await api().databases.retrieve({ database_id: extractNotionId(databaseUrlOrId) ?? databaseUrlOrId });
+	const options: Record<string, string[]> = {};
+	for (const source of 'data_sources' in db ? db.data_sources : []) {
+		const { properties } = await api().dataSources.retrieve({ data_source_id: source.id });
+		for (const [name, p] of Object.entries(properties)) {
+			const list = p.type === 'select' ? p.select.options : p.type === 'multi_select' ? p.multi_select.options : [];
+			options[name] = [...new Set([...(options[name] ?? []), ...list.map((o) => o.name)])];
+		}
+	}
+	return options;
+}
+
 // ---------- properties ----------
 
 type Property = Page['properties'][string];

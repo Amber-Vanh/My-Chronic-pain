@@ -3,7 +3,7 @@ import type { CheckItem, Checklist, Post, Session, Task } from '../lib/types';
 import { extractNotionId } from '@notionhq/client';
 import type { BlockObjectResponse } from '@notionhq/client';
 import { cached } from './cache';
-import { blocksToHtml, children, fileRoute, normalize, plain, postLinks, properties, queryDatabase, slugify } from './client';
+import { blocksToHtml, children, databaseOptions, fileRoute, normalize, plain, postLinks, properties, queryDatabase, slugify } from './client';
 import { PROPERTIES } from './config';
 import { keepFiles } from './files';
 
@@ -46,6 +46,18 @@ export function posts(database: string): Promise<Post[]> {
 		return list;
 	});
 }
+
+/** Every type, phase and tag that exists in Notion, also the ones no post uses yet. */
+export const postOptions = (database: string) =>
+	cached(`options:${database}`, async () => {
+		const options = await databaseOptions(database);
+		const of = (names: readonly string[]) => {
+			const key = names.map((n) => Object.keys(options).find((k) => k.toLowerCase().trim() === n.toLowerCase())).find(Boolean);
+			return key ? options[key] : [];
+		};
+		const { pillar, phase, tags } = PROPERTIES.blog;
+		return { type: of(pillar), phase: of(phase), tag: of(tags) };
+	});
 
 export const postHtml = (pageId: string) => cached(`content:${pageId}`, async () => keepFiles(await blocksToHtml(pageId)));
 

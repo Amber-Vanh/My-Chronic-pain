@@ -1,24 +1,20 @@
 ---
 import { url } from '../../lib/url';
 import PostCard from '../../components/PostCard.astro';
-import { PHASES, PILLARS } from '../../consts';
 import Layout from '../../layouts/Layout.astro';
-import { formatDate, getPosts } from '../../lib/data';
+import { getPostOptions, getPosts } from '../../lib/data';
 const posts = await getPosts();
 
-// Every filter lists what the posts use, in the order of Notion. New options in Notion are added by themselves.
-const used = (order: string[], values: string[]) => {
-	const all = new Set(values.filter(Boolean));
-	return [...order.filter((o) => all.has(o)), ...[...all].filter((v) => !order.includes(v)).sort()];
-};
-const month = (d: Date) => formatDate(d, { month: 'long', year: 'numeric' });
+const options = await getPostOptions();
+
+// Every filter lists all options from Notion, in the same order, also the ones without posts.
+const all = (order: string[], values: string[]) => [...new Set([...order, ...values.filter(Boolean).sort()])];
 const filters = [
-	{ key: 'type', label: 'Type', options: used(PILLARS, posts.map((p) => p.pillar)) },
-	{ key: 'phase', label: 'Phase', options: used(PHASES, posts.map((p) => p.phase)) },
-	{ key: 'tag', label: 'Tag', options: used([], posts.flatMap((p) => p.tags)) },
-	{ key: 'month', label: 'Month', options: [...new Set(posts.map((p) => month(p.date)))] },
+	{ key: 'type', label: 'Type', options: all(options.type, posts.map((p) => p.pillar)) },
+	{ key: 'phase', label: 'Phase', options: all(options.phase, posts.map((p) => p.phase)) },
+	{ key: 'tag', label: 'Tag', options: all(options.tag, posts.flatMap((p) => p.tags)) },
 ].filter((f) => f.options.length);
-const values = (p: (typeof posts)[number]) => JSON.stringify({ type: [p.pillar], phase: [p.phase], tag: p.tags, month: [month(p.date)] });
+const values = (p: (typeof posts)[number]) => JSON.stringify({ type: [p.pillar], phase: [p.phase], tag: p.tags });
 ---
 <Layout title="Blog" description="Preparation, process, milestones and my own pain diary.">
 	<header class="wrap page-head"><img src={url('/images/art/gap.webp')} width="1200" height="825" alt="" />

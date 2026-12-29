@@ -60,7 +60,7 @@ A hidden post is not on the website, but this repo is public: don't put private 
 
 ## Good to know
 
-- A new *Pillar*, *Phase* or *Tag* in Notion becomes a filter on the blog as soon as a post uses it.
+- A new *Pillar*, *Phase* or *Tag* in Notion becomes a filter on the blog, also when no post uses it yet.
 - A checklist under a heading *WEEK 02* shows next to week 2. A week without one shows the last one before it.
 - Posts without a *Cover* in Notion get a picture from `public/images/art` that fits the title or type.
 - Posts are sorted by *Publish date*. Without one, the day the page was made in Notion is used.

@@ -5,6 +5,7 @@ import localChecklists from '../data/checklist.json';
 import localPlanning from '../data/planning.json';
 import { notion } from '../notion/client';
 import * as fromNotion from '../notion/source';
+import { PHASES, PILLARS } from '../consts';
 import { url } from './url';
 import type { Checklist, Post, Session, Task } from './types';
 
@@ -14,6 +15,10 @@ export async function getPosts(): Promise<Post[]> {
 		: (await getCollection('blog')).map((e) => ({ id: e.id, ...e.data }));
 	return [...posts].sort((a, b) => b.date.valueOf() - a.date.valueOf());
 }
+
+/** The options of the blog filters: everything that exists in Notion, also without posts. */
+export const getPostOptions = async () =>
+	notion.blog ? fromNotion.postOptions(notion.blog) : { type: PILLARS, phase: PHASES, tag: [] as string[] };
 
 /** One post with its content and neighbours. */
 export async function getPost(id: string) {
