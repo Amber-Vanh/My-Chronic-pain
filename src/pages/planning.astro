@@ -1,0 +1,104 @@
+---
+import Scene from '../components/Scene.astro';
+import { OLRS, WEEK_SCENES } from '../consts';
+import Layout from '../layouts/Layout.astro';
+import { formatDate, getPlanning, isMilestone, today } from '../lib/data';
+const { weeks, other } = await getPlanning();
+const now = today();
+const labels: Record<string, string> = { done: 'Done', 'in progress': 'In progress', meeting: 'Meeting' };
+const usedOlrs = Object.entries(OLRS).map(([id, text]) => ({ id, text, weeks: weeks.filter((w) => w.days.some((d) => d.tasks.some((t) => t.olr.includes(id)))) }));
+---
+<Layout title="Planning" description="Four weeks, four milestones: from 4 to 29 January 2027.">
+	<header class="wrap page-head">
+		<h1>Planning</h1>
+		<p>By Friday 29 January 2027, I present a strategy proposal with 3 recommended improvements, based on an end-to-end journey map of living with chronic pain.</p>
+		<nav class="jump" aria-label="Weeks">{weeks.map((w) => <a href={`#week-${w.n}`}>Week {w.n}</a>)}</nav>
+	</header>
+
+	{weeks.map((w) => (
+		<section class="wrap week" id={`week-${w.n}`} aria-labelledby={`w${w.n}`}>
+			<div class="week-head">
+				<div class="pic"><Scene name={WEEK_SCENES[w.n - 1]} /></div>
+				<div>
+				<h2 id={`w${w.n}`}><span>Week {w.n}</span> {w.title}</h2>
+				<p>{w.done} of {w.total} tasks done.{w.daily.length > 0 && ` Every weekday: ${w.daily.join(', ').toLowerCase()}.`}</p>
+				</div>
+			</div>
+			<ol class="days" style={`--n:${w.days.length}`}>
+				{w.days.map((d) => (
+					<li class:list={['day', { today: d.date === now }]}>
+						<h3><time datetime={d.date}>{formatDate(d.date, { weekday: 'short', day: 'numeric' })}</time>{d.date === now && <span class="sr"> (today)</span>}</h3>
+						<ul class="tasks">
+							{d.tasks.map((t) => (
+								<li class:list={['task', { star: isMilestone(t), done: t.status === 'done' }]}>
+									{isMilestone(t) && <svg width="18" height="18" style="color:var(--mustard)" aria-hidden="true"><use href="#star" /></svg>}
+									<span>{t.title}</span>
+									{labels[t.status] && <small>{labels[t.status]}</small>}
+								</li>
+							))}
+						</ul>
+					</li>
+				))}
+			</ol>
+			{w.milestone && w.milestone.criteria.length > 0 && (
+				<div class="goal">
+					<h3>I reach this milestone when I have</h3>
+					<ul>{w.milestone.criteria.map((c) => <li>{c}</li>)}</ul>
+					{w.milestone.olr.length > 0 && <p class="olr">{w.milestone.olr.map((o) => <a href={`#${o}`}>{o}</a>)}</p>}
+				</div>
+			)}
+		</section>
+	))}
+
+	{other.length > 0 && (
+		<section class="wrap week">
+			<h2>Not in the four weeks yet</h2>
+			<ul class="other">{other.map((t) => <li>{t.title}{t.date && `, ${formatDate(t.date, { day: 'numeric', month: 'long' })}`}{labels[t.status] && ` (${labels[t.status].toLowerCase()})`}</li>)}</ul>
+		</section>
+	)}
+
+	<section class="wrap week">
+		<h2>What the OLRs mean</h2>
+		<dl class="olrs">
+			{usedOlrs.map((o) => <div id={o.id}><dt>{o.id}</dt><dd><span lang="nl">{o.text}</span>{o.weeks.length > 0 && <small>Week {o.weeks.map((w) => w.n).join(', ')}</small>}</dd></div>)}
+		</dl>
+	</section>
+</Layout>
+<style>
+	.jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+	.jump a { padding: 9px 20px; border: 1.5px solid var(--navy); border-radius: 99px; font-weight: 600; text-decoration: none; }
+	.jump a:hover { background: var(--cream); }
+	.week { margin-bottom: clamp(72px, 9vw, 120px); scroll-margin-top: 24px; }
+	.week-head { display: flex; align-items: center; gap: clamp(18px, 3vw, 36px); margin-bottom: 28px; }
+	.pic { flex: none; width: clamp(110px, 20vw, 240px); aspect-ratio: 7 / 5; overflow: hidden; border-radius: 24px; }
+	.week-head p { margin-top: 10px; color: var(--soft); }
+	h2 { font-size: clamp(1.9rem, 4vw, 3rem); }
+	h2 span { color: var(--coral-ink); }
+	.days { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 12px; }
+	.day { padding: 16px 12px 14px; border-radius: 24px; background: var(--cream); }
+	.day h3 { padding: 0 6px 12px; font: 400 1.3rem/1 var(--display); }
+	.today { background: var(--mustard); }
+	.tasks { display: grid; gap: 8px; }
+	.task { padding: 10px 12px; border-radius: 14px; background: #fff; font-size: 0.97rem; line-height: 1.4; overflow-wrap: break-word; }
+	.task small { display: block; font-weight: 700; }
+	.done span { text-decoration: line-through; }
+	.star { background: var(--navy); color: #fff; font-weight: 600; }
+	.star svg { margin-bottom: 6px; }
+	.goal { margin-top: 12px; padding: clamp(20px, 3vw, 32px); border-radius: 24px; background: var(--mint); }
+	.goal ul { margin: 12px 0 0; padding-left: 1.2em; columns: 2 320px; column-gap: 48px; }
+	.goal li { break-inside: avoid; margin-bottom: 6px; }
+	.olr { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 16px; font-weight: 700; font-size: 0.95rem; }
+	.other { margin-top: 20px; font-size: 1.1rem; }
+	.other li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+	.olrs { margin-top: 24px; }
+	.olrs div { display: grid; grid-template-columns: 130px 1fr; gap: 4px 24px; padding: 14px 12px; border-bottom: 1px solid var(--line); scroll-margin-top: 24px; }
+	.olrs div:target { background: var(--cream); }
+	dt { font-weight: 700; }
+	dd small { display: block; color: var(--soft); font-size: 0.95rem; }
+	@media (max-width: 900px) {
+		.days { grid-template-columns: 1fr; }
+		.day { display: grid; grid-template-columns: 74px 1fr; padding: 12px; }
+		.day h3 { padding: 10px 6px; }
+	}
+	@media (max-width: 560px) { .olrs div { grid-template-columns: 1fr; } }
+</style>

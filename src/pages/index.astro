@@ -1,0 +1,131 @@
+---
+import BodyMap from '../components/BodyMap.astro';
+import PostCard from '../components/PostCard.astro';
+import Scene from '../components/Scene.astro';
+import Talk from '../components/Talk.astro';
+import Wave from '../components/Wave.astro';
+import { ABOUT, JOURNEY, QUESTION, WEEK_SCENES } from '../consts';
+import Layout from '../layouts/Layout.astro';
+import { formatDate, getPlanning, getPosts, today } from '../lib/data';
+
+const [posts, { weeks }] = await Promise.all([getPosts(), getPlanning()]);
+const explained = posts.find((p) => p.id.endsWith('8d6d94'));
+const now = today();
+---
+<Layout>
+	<section class="hero">
+		<div class="wrap text">
+			<h1>Your pain is more than a number</h1>
+			<p>I’m Amber. I’ve lived with pain that doesn’t show up on scans for eight years. Here I research how it can be truly understood.</p>
+			<div class="cta">
+				<a class="btn" href="/blog/">Read the blog</a>
+				{explained && <a class="plain" href={`/blog/${explained.id}/`}>Why I’m doing this</a>}
+			</div>
+		</div>
+		<div class="stage"><Talk /></div>
+	</section>
+	<section class="question">
+		<div class="wrap">
+			<h2>{QUESTION}</h2>
+			<p>I’m not asking how to cure pain, or who’s to blame. I’m asking where understanding breaks down, and what would help it hold.</p>
+		</div>
+	</section>
+	<Wave color="var(--navy)" flip />
+
+	<section class="wrap section">
+		<div class="head"><h2>I follow the full journey</h2></div>
+		<ol class="journey">
+			{JOURNEY.map((j) => <li><div class="pic"><Scene name={j.scene} /></div><h3>{j.title}</h3></li>)}
+		</ol>
+	</section>
+
+	<Wave color="var(--blush)" />
+	<BodyMap />
+	<Wave color="var(--blush)" flip />
+
+	<section class="wrap section">
+		<div class="head"><h2>Latest posts</h2><a href="/blog/">All {posts.length} posts</a></div>
+		<div class="cards">{posts.slice(0, 3).map((post) => <PostCard {post} />)}</div>
+	</section>
+
+	<Wave color="var(--teal)" />
+	<section class="plan">
+		<div class="wrap">
+			<div class="head"><h2>Four weeks, four milestones</h2><a href="/planning/">See the full planning</a></div>
+			<ol class="weeks">
+				{weeks.map((w) => (
+					<li class:list={{ now: now >= w.start && now <= w.end }}>
+						<div class="pic"><Scene name={WEEK_SCENES[w.n - 1]} /></div>
+						<p class="when">{formatDate(w.start, { day: 'numeric' })}–{formatDate(w.days[4].date, { day: 'numeric', month: 'long' })}</p>
+						<h3>{w.title}</h3>
+						{w.milestone && <p class="goal">{w.milestone.criteria[0]}</p>}
+						<p class="count">{w.done} of {w.total} tasks done</p>
+						<progress max={w.total || 1} value={w.done} aria-label={`Week ${w.n} progress`}></progress>
+					</li>
+				))}
+			</ol>
+		</div>
+	</section>
+	<Wave color="var(--teal)" flip />
+
+	<section class="wrap section me">
+		<img src="/images/amber.webp" width="450" height="450" alt="Amber taking a mirror photo in front of a bookcase" loading="lazy" />
+		<div>
+			<h2>Hi, I’m Amber</h2>
+			<p>{ABOUT.who}</p>
+			<p><a href="/about/">More about me and my ikigai</a></p>
+		</div>
+	</section>
+</Layout>
+<style>
+	.hero { margin-top: -90px; padding-top: 90px; background: var(--mint); overflow: hidden; }
+	.text { padding-block: clamp(28px, 4vh, 52px) 28px; text-align: center; }
+	h1 { font-size: clamp(2.9rem, 6.2vw, 5.6rem); line-height: 1; }
+	.text > p { max-width: 54ch; margin: 20px auto 24px; font-size: 1.2rem; }
+	.cta { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px 28px; }
+	.plain { font-weight: 600; }
+	.stage :global(svg) { width: 100%; height: auto; }
+	.question { background: var(--navy); color: #fff; text-align: center; padding-block: clamp(40px, 5vw, 72px); }
+	.question h2 { max-width: 21em; margin-inline: auto; font-size: clamp(1.9rem, 4vw, 3.2rem); line-height: 1.16; }
+	.question p { max-width: 52ch; margin: 28px auto 0; font-size: 1.2rem; color: #dbe2ef; }
+	.pic { overflow: hidden; border-radius: 28px; aspect-ratio: 7 / 5; }
+	.journey { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; padding: 0; list-style: none; }
+	.journey li:nth-child(even) { margin-top: 48px; }
+	.journey .pic { aspect-ratio: 1; }
+	.journey h3 { margin-top: 16px; font-size: 1.2rem; }
+	.head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: 40px; }
+	.head a { font-weight: 700; }
+	.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 48px 32px; }
+	.plan { background: var(--teal); color: #fff; padding-block: clamp(40px, 5vw, 72px); }
+	.weeks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px; }
+	.weeks .pic { margin: -12px -12px 20px; border-radius: 18px; }
+	.weeks li { display: flex; flex-direction: column; padding: 24px; border-radius: 28px; background: #ffffff1c; }
+	.weeks .now { background: var(--mustard); color: var(--navy); }
+	.weeks h3 { margin: 4px 0 12px; font: 400 1.6rem/1.15 var(--display); }
+	.goal { margin-bottom: 24px; }
+	.count { margin-top: auto; font-size: 0.95rem; }
+	progress { appearance: none; width: 100%; height: 8px; margin-top: 8px; border: 0; border-radius: 9px; overflow: hidden; background: #ffffff40; }
+	progress::-webkit-progress-bar { background: #ffffff40; }
+	progress::-webkit-progress-value { background: var(--mustard); }
+	progress::-moz-progress-bar { background: var(--mustard); }
+	.now progress::-webkit-progress-value { background: var(--navy); }
+	.now progress::-moz-progress-bar { background: var(--navy); }
+	.me { display: grid; grid-template-columns: minmax(180px, 320px) minmax(0, 60ch); gap: clamp(28px, 7vw, 96px); align-items: center; justify-content: center; padding-bottom: 0; }
+	.me p { margin-top: 18px; font-size: 1.15rem; }
+	.me a { font-weight: 700; }
+	@media (max-width: 860px) {
+		.stage { margin-inline: -4vw; }
+		.journey { grid-template-columns: 1fr 1fr; gap: 28px 16px; }
+		.journey li:nth-child(even) { margin-top: 0; }
+	}
+	@media (max-width: 640px) {
+		/* On a phone, zoom in a little on the two people. */
+		.hero { margin-top: -130px; padding-top: 130px; }
+		.stage { margin-inline: 0; overflow: hidden; }
+		.stage :global(svg) { width: 124%; max-width: none; margin-left: -12%; }
+	}
+	@media (max-width: 640px) {
+		.me { grid-template-columns: 1fr; }
+		.me img { width: 200px; }
+	}
+</style>

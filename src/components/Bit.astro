@@ -1,0 +1,10 @@
+---
+// One drawing from Sprite.astro, placed inside another SVG.
+interface Props { name: string; x: number; y: number; size?: number; rotate?: number; color?: string; two?: string; drift?: number }
+const { name, x, y, size = 40, rotate = 0, color = 'var(--coral)', two = 'var(--mustard)', drift } = Astro.props;
+---
+<g transform={`translate(${x} ${y}) rotate(${rotate})`}>
+	<g class:list={{ drift }} style={drift ? `--t:${7 + (drift % 5) * 1.6}s;--dx:${drift % 2 ? 10 : -10}px;--dr:${drift % 3 ? 10 : -12}deg;animation-delay:-${drift * 1.3}s` : undefined}>
+		<use href={`#${name}`} x={-size / 2} y={-size / 2} width={size} height={size} style={`color:${color};--two:${two}`} />
+	</g>
+</g>

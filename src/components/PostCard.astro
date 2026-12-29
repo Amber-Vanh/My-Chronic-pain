@@ -1,0 +1,28 @@
+---
+import { pillarColor } from '../consts';
+import { formatDate } from '../lib/data';
+import type { Post } from '../lib/types';
+import Cover from './Cover.astro';
+interface Props { post: Post; level?: 'h2' | 'h3' }
+const { post, level: H = 'h3' } = Astro.props;
+---
+<article class={`card c-${pillarColor(post.pillar)}`}>
+	<div class="art"><Cover {post} /></div>
+	<p class="meta"><span class="tag">{post.pillar}</span><time datetime={post.date.toISOString()}>{formatDate(post.date, { day: 'numeric', month: 'short' })}</time></p>
+	<H class="title"><a href={`/blog/${post.id}/`}>{post.title}</a></H>
+	<p class="sum">{post.summary}</p>
+</article>
+<style>
+	.card { position: relative; }
+	.art { aspect-ratio: 7 / 5; overflow: hidden; border-radius: 28px; margin-bottom: 18px; }
+	.art > :global(*) { transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+	.card:hover .art > :global(*) { transform: scale(1.05); }
+	.meta { display: flex; align-items: center; gap: 12px; font-size: 0.9rem; color: var(--soft); }
+	.title { margin: 12px 0 8px; font: 400 1.6rem/1.18 var(--display); text-wrap: balance; }
+	.title a { text-decoration: none; }
+	.title a::after { content: ''; position: absolute; inset: 0; border-radius: 28px; }
+	.card:hover .title a { text-decoration: underline; }
+	.card:has(a:focus-visible) { outline: 3px solid var(--coral); outline-offset: 8px; border-radius: 28px; }
+	.title a:focus-visible { outline: none; }
+	.sum { color: var(--soft); }
+</style>

@@ -1,0 +1,12 @@
+---
+// A wavy edge between two sections: draws `color` over the bottom (or, flipped, the top) of what's around it.
+interface Props { color: string; flip?: boolean }
+const { color, flip } = Astro.props;
+---
+<svg class:list={{ flip }} viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true">
+	<path d="M0 50C180 110 330 0 560 22S900 96 1110 60 1360 10 1440 34V91H0Z" fill={color} />
+</svg>
+<style>
+	svg { width: 100%; height: clamp(36px, 6vw, 90px); margin-bottom: -1px; }
+	.flip { transform: scale(-1); margin: -1px 0 0; }
+</style>
