@@ -80,6 +80,7 @@ const addDays = (iso: string, days: number) => {
 /** The Monday of a day's week. */
 const monday = (iso: string) => addDays(iso, -((new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7));
 
+/** Tasks without a date in Notion are left out. */
 export async function getPlanning() {
 	const all: Task[] = notion.planning ? await fromNotion.tasks(notion.planning) : localPlanning;
 	const dated = all.filter((t) => t.date).sort((a, b) => a.date!.localeCompare(b.date!) || +isMilestone(b) - +isMilestone(a) || a.title.localeCompare(b.title));
@@ -128,7 +129,6 @@ export async function getPlanning() {
 		open: now > last ? calendar.length - 1 : open,
 		thisWeek: calendar.findIndex((w) => w.start === now),
 		milestones: dated.filter(isMilestone).map((t) => ({ ...t, project: weeks.find((w) => t.date! >= w.start && t.date! <= w.end) })),
-		undated: all.filter((t) => !t.date),
 	};
 }
 

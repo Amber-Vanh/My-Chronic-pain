@@ -3,13 +3,13 @@ import CheckList from '../components/CheckList.astro';
 import { OLRS, WEEK_ART } from '../consts';
 import Layout from '../layouts/Layout.astro';
 import { formatDate, getChecklists, getPlanning, isMilestone, today } from '../lib/data';
-const [{ calendar, milestones, undated, open, thisWeek }, lists] = await Promise.all([getPlanning(), getChecklists()]);
+const [{ calendar, milestones, open, thisWeek }, lists] = await Promise.all([getPlanning(), getChecklists()]);
 const now = today();
 
 const NAMES: Record<string, string> = { 'to do': 'To do', 'in progress': 'In progress', done: 'Done', meeting: 'Meeting', milestone: 'Milestone' };
 const name = (s: string) => NAMES[s] ?? s[0].toUpperCase() + s.slice(1);
 const color = (s: string) => (s in NAMES ? s.replace(' ', '-') : 'other');
-const inUse = new Set([...calendar.flatMap((w) => w.days.flatMap((d) => d.tasks)), ...undated].map((t) => t.status));
+const inUse = new Set(calendar.flatMap((w) => w.days.flatMap((d) => d.tasks)).map((t) => t.status));
 const statuses = [...Object.keys(NAMES), ...[...inUse].filter((s) => !(s in NAMES))];
 
 // The checklist of a week, or else the last one before it.
@@ -78,13 +78,6 @@ const month = (w: (typeof calendar)[number]) => {
 					</div>
 				);
 			})}
-
-			{undated.length > 0 && (
-				<div class="undated">
-					<h2>No date yet</h2>
-					<ul class="tasks">{undated.map((t) => <li class="task" data-status={t.status}><span>{t.title}</span><small class={`pill ${color(t.status)}`}>{name(t.status)}</small></li>)}</ul>
-				</div>
-			)}
 		</section>
 
 		<section id="milestones" role="tabpanel" aria-labelledby="tab-milestones" hidden>
@@ -128,7 +121,6 @@ const month = (w: (typeof calendar)[number]) => {
 	function filter(status: string) {
 		$$('.task').forEach((t) => (t.hidden = !!status && t.dataset.status !== status));
 		$$('.view').forEach((v) => (v.querySelector<HTMLElement>('.empty')!.hidden = !!v.querySelector('.task:not([hidden])')));
-		$$('.undated').forEach((v) => (v.hidden = !v.querySelector('.task:not([hidden])')));
 	}
 	$$<HTMLInputElement>('[name=status]').forEach((r) => r.addEventListener('change', () => filter(r.value)));
 
@@ -214,11 +206,6 @@ const month = (w: (typeof calendar)[number]) => {
 	.meeting { background: #d5c0ec; color: #321a54; }
 	.milestone { background: #f2dc9b; color: #443406; }
 	.empty { padding: 20px 4px; color: var(--soft); }
-	.undated { margin-top: 56px; }
-	.undated h2 { margin-bottom: 16px; font-size: 1.4rem; font-weight: 450; }
-	.undated .tasks { display: flex; flex-wrap: wrap; gap: 8px; }
-	.undated .task { display: flex; align-items: center; gap: 14px; }
-	.undated .pill { margin: 0; }
 
 	.mile { display: grid; grid-template-columns: 1fr 1.7fr; gap: 28px clamp(28px, 5vw, 72px); padding-block: clamp(36px, 5vw, 64px); border-bottom: 1px solid var(--line); scroll-margin-top: 12px; }
 	.mile:focus { outline: none; }
