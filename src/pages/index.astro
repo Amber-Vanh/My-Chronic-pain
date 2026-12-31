@@ -24,11 +24,7 @@ const now = today();
 		<div class="wrap text">
 			<h1>Your pain is more than a number</h1>
 			<p>I’m Amber. I’ve lived with pain that doesn’t show up on scans for eight years. Here I research how it can be truly understood.</p>
-			<fieldset class="see">
-				<legend class="sr">Choose what the picture shows</legend>
-				<label><input type="radio" name="see" value="scan" checked /><span>What the scan shows</span></label>
-				<label><input type="radio" name="see" value="feel" /><span>What I feel</span></label>
-			</fieldset>
+			{pain && <a class="cta" href={url(`/blog/${pain.id}/`)}>Read my story</a>}
 		</div>
 	</section>
 
@@ -104,14 +100,19 @@ const now = today();
 	<Ikigai />
 </Layout>
 <script>
-	// Moving over the scan shows what it misses.
+	// Moving over the scan shows what it misses. On a touch screen, tap it.
 	const hero = document.getElementById('hero')!;
 	const layer = hero.querySelector<HTMLElement>('.pain')!;
-	hero.addEventListener('pointermove', (e) => {
-		if (e.pointerType !== 'mouse') return;
+	const look = (e: PointerEvent) => {
 		const box = layer.getBoundingClientRect();
 		layer.style.setProperty('--x', `${e.clientX - box.left}px`);
 		layer.style.setProperty('--y', `${e.clientY - box.top}px`);
+		layer.classList.add('seen');
+	};
+	hero.addEventListener('pointermove', look);
+	hero.addEventListener('pointerdown', look);
+	hero.addEventListener('pointerleave', (e) => {
+		if (e.pointerType === 'mouse') layer.classList.remove('seen');
 	});
 </script>
 <style>
@@ -121,20 +122,16 @@ const now = today();
 	.figure { position: absolute; inset: 0 0 -18vw; mask: linear-gradient(#000 62%, transparent 97%); pointer-events: none; }
 	.hero picture, .hero picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 0; }
 	.text { z-index: 1; }
-	/* A soft lens. It rests on the ribs until you move it, and opens fully with "What I feel". */
-	.pain { --x: 58%; --y: 32.5vw; --r: clamp(110px, 13vw, 220px); mask: radial-gradient(circle var(--r) at var(--x) var(--y), #000 45%, transparent); transition: --r 1.4s cubic-bezier(0.3, 0.7, 0.2, 1); }
-	.hero:has([value='feel']:checked) .pain { --r: 260vmax; }
-	@starting-style { .pain { --r: 0px; } }
+	/* The pain is invisible until you hover (or tap): a soft lens then follows you. */
+	.pain { --x: 58%; --y: 32.5vw; --r: 0px; mask: radial-gradient(circle var(--r) at var(--x) var(--y), #000 45%, transparent); transition: --r 0.6s cubic-bezier(0.3, 0.7, 0.2, 1); }
+	.pain:global(.seen) { --r: clamp(110px, 13vw, 220px); }
 	.text { position: relative; pointer-events: none; }
 	.text > * { pointer-events: auto; }
 	h1 { max-width: 9ch; font-size: clamp(3.1rem, 6.4vw, 6rem); font-weight: 330; line-height: 0.98; letter-spacing: -0.035em; }
-	.text > p { max-width: min(38ch, 36vw); margin: 28px 0 32px; font-size: 1.2rem; color: #d3dcea; }
-	.see { display: inline-flex; margin: 0; padding: 4px; border: 1px solid var(--glass-line); border-radius: 99px; background: #0e1f2fb3; }
-	.see label { cursor: pointer; }
-	.see input { position: absolute; opacity: 0; }
-	.see span { display: block; padding: 9px 18px; border-radius: 99px; transition: background 0.3s, color 0.3s; }
-	.see :checked + span { background: var(--petal); color: var(--navy); }
-	.see :focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
+	.text > p { max-width: min(38ch, 36vw); margin-top: 28px; font-size: 1.2rem; color: #d3dcea; }
+	.cta { display: inline-block; margin-top: 32px; padding: 13px 26px; border-radius: 99px; background: var(--petal); color: var(--navy); text-decoration: none; transition: background 0.3s; }
+	.cta:hover { background: #fff; }
+	.cta:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 	.question { background: linear-gradient(180deg, var(--night) 9vw, #3d5a80 19vw, var(--sky) 32vw, var(--petal) 78%, #f6e9f0); color: var(--navy); padding-block: 28vw var(--space); }
 	.question .wrap { display: grid; grid-template-columns: 2fr 1fr; gap: 32px clamp(32px, 6vw, 90px); align-items: end; }
@@ -202,11 +199,12 @@ const now = today();
 		.figure { inset: 0 0 auto; height: 118vw; mask: none; }
 		.hero picture img { object-position: 50% 40%; mask: linear-gradient(#000 70%, transparent); }
 		.question { background: linear-gradient(180deg, var(--night), #3d5a80 16%, var(--sky) 34%, var(--petal) 72%, #f6e9f0); padding-top: 200px; }
-		.pain { --x: 40%; --y: 50%; --r: 30vw; }
+		.pain { --x: 40%; --y: 50%; }
+		.pain:global(.seen) { --r: 30vw; }
 		.text { padding-top: 104vw; }
 		h1 { max-width: none; }
-		.text > p { max-width: 38ch; margin: 20px 0 24px; }
-		.see span { padding: 9px 14px; font-size: 1rem; }
+		.text > p { max-width: 38ch; margin-top: 20px; }
+		.cta { margin-top: 24px; }
 	}
 	@media (max-width: 640px) {
 		.me { grid-template-columns: 1fr; }
