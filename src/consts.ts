@@ -50,7 +50,7 @@ export const OLRS: Record<string, string> = {
 	'OLR02-T-3': 'De student stelt eigen workflow en gemaakte keuzes kritisch in vraag.',
 	'OLR02-I-1': 'De student verantwoordt procesmatige keuzes in relatie tot briefing, strategie en beoogd eindresultaat',
 	'OLR03-I-2': 'De student hanteert een holistisch perspectief tijdens het ontwerpen van toepassingen en ervaringen.',
-	'OLR05-I-3': 'De student creëert vanuit een inclusieve en empatische mindset in alle fases van een project',
+	'OLR05-I-3': 'De student creëert vanuit een inclusieve en empathische mindset in alle fases van een project',
 	'OLR07-I-1': 'De student hanteert een persoonlijk ontwikkelingsplan voor toekomstige beroepsambities in een (inter)nationale context.',
 	'OLR10-I-1': 'De student bewijst een veerkrachtige houding door uitdagingen om te zetten in groei.',
 };
