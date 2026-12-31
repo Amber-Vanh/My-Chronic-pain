@@ -1,5 +1,6 @@
 ---
 import { url } from '../lib/url';
+import Ikigai from '../components/Ikigai.astro';
 import PostCard from '../components/PostCard.astro';
 import { ABOUT, JOURNEY, PAIN, PAIN_POST, QUESTION, WEEK_ART } from '../consts';
 import Layout from '../layouts/Layout.astro';
@@ -96,9 +97,11 @@ const now = today();
 		<div>
 			<h2>Hi, I’m Amber</h2>
 			<p>{ABOUT.who}</p>
-			<p><a href={url('/about/')}>More about me and my ikigai</a></p>
+			<p><a href={url('/about/')}>More about me</a></p>
 		</div>
 	</section>
+
+	<Ikigai />
 </Layout>
 <script>
 	// Moving over the scan shows what it misses.

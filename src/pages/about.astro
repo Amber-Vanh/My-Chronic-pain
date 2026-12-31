@@ -1,10 +1,10 @@
 ---
 import { url } from '../lib/url';
 import { ABOUT } from '../consts';
+import Ikigai from '../components/Ikigai.astro';
 import Layout from '../layouts/Layout.astro';
 import { getPosts } from '../lib/data';
 const strategist = (await getPosts()).find((p) => p.id.endsWith('5bd5cb'));
-const art = ['lily', 'layers', 'listen', 'orbs'];
 ---
 <Layout title="About" description={ABOUT.who}>
 	<section class="wrap intro">
@@ -14,13 +14,7 @@ const art = ['lily', 'layers', 'listen', 'orbs'];
 		</div>
 		<img src={url('/images/amber.webp')} width="450" height="450" alt="Amber taking a mirror photo in front of a bookcase" />
 	</section>
-	<section class="wrap section">
-		<h2 class="iki">{ABOUT.ikigai}</h2>
-		<p class="note">That’s my ikigai, and it’s made of four parts:</p>
-		<ul class="parts">
-			{ABOUT.parts.map((p, i) => <li><img src={url(`/images/art/${art[i]}.webp`)} width="1200" height="825" alt="" loading="lazy" /><h3>{p.label}</h3><p>{p.text}</p></li>)}
-		</ul>
-	</section>
+	<Ikigai />
 	<div class="paper">
 		<section class="wrap section project">
 			<h2>My passion project</h2>
@@ -33,13 +27,7 @@ const art = ['lily', 'layers', 'listen', 'orbs'];
 	h1 { font-size: clamp(2.8rem, 7vw, 5.6rem); }
 	.intro p { max-width: 50ch; margin-top: 24px; font-size: 1.25rem; color: #d3dcea; }
 	.intro img { width: 100%; border-radius: var(--round); }
-	.iki { max-width: 15em; font-size: clamp(2.2rem, 5vw, 4.2rem); }
-	.note { margin: 20px 0 36px; font-size: 1.15rem; color: var(--soft); }
-	.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 32px 20px; }
-	.parts img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--round); }
-	.parts h3 { margin-top: 16px; font-weight: 400; color: var(--soft); }
-	.parts p { font-size: 1.4rem; line-height: 1.25; letter-spacing: -0.015em; }
 	.project { display: grid; grid-template-columns: 1fr 1.4fr; gap: 24px clamp(28px, 6vw, 80px); }
 	.project p { font-size: 1.2rem; margin-bottom: 16px; }
-	@media (max-width: 720px) { .intro, .project { grid-template-columns: 1fr; } .intro img { max-width: 300px; } .parts { grid-template-columns: 1fr 1fr; } }
+	@media (max-width: 720px) { .intro, .project { grid-template-columns: 1fr; } .intro img { max-width: 300px; } }
 </style>

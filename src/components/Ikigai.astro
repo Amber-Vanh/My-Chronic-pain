@@ -1,0 +1,21 @@
+---
+import { ABOUT } from '../consts';
+import { url } from '../lib/url';
+const art = ['lily', 'layers', 'listen', 'orbs'];
+---
+<section class="wrap section">
+	<h2 class="iki">{ABOUT.ikigai}</h2>
+	<p class="note">That’s my ikigai, and it’s made of four parts:</p>
+	<ul class="parts">
+		{ABOUT.parts.map((p, i) => <li><img src={url(`/images/art/${art[i]}.webp`)} width="1200" height="825" alt="" loading="lazy" /><h3>{p.label}</h3><p>{p.text}</p></li>)}
+	</ul>
+</section>
+<style>
+	.iki { max-width: 15em; font-size: clamp(2.2rem, 5vw, 4.2rem); }
+	.note { margin: 20px 0 36px; font-size: 1.15rem; color: var(--soft); }
+	.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 32px 20px; }
+	.parts img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--round); }
+	.parts h3 { margin-top: 16px; font-weight: 400; color: var(--soft); }
+	.parts p { font-size: 1.4rem; line-height: 1.25; letter-spacing: -0.015em; }
+	@media (max-width: 720px) { .parts { grid-template-columns: 1fr 1fr; } }
+</style>
